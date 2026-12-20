@@ -297,6 +297,11 @@
         </div>
       </div>
 
+      <div class="field">
+        <label>극의자 (極意者 · 이 무공의 극의에 도달한 고수)</label>
+        <select id="selArtMaster" class="sel"></select>
+      </div>
+
       <div class="grid-2">
         <div class="field">
           <label>무공 분류</label>
@@ -414,6 +419,11 @@
           <p class="sec-sub">강호력 1000년 기준 생몰·현임 직책 정합성과 동시대 교류·무공 소유권을 관리합니다.</p>
         </div>
         <button id="btnBatchAuditFigs" class="btn btn-gold btn-sm" type="button">연대기·소유권 일괄 점검·교정</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <select id="filterFigSect" class="sel" style="max-width:210px;"></select>
+        <select id="filterFigRealm" class="sel" style="max-width:160px;"></select>
+        <span class="pill" style="margin-left:auto;">표시 <strong id="figsShownCnt">0</strong> / <strong id="figsTotalCnt">0</strong></span>
       </div>
       <div id="figsList" class="list-grid"></div>
     </div>
@@ -1359,6 +1369,10 @@
     const sc = $('selArtCreator'), prevC = sc.value;
     sc.innerHTML = `<option value="">새 창시자 자동 등재</option>` + S.figures.map(f => `<option value="${esc(f.id)}">${esc(f.name)} (${getSect(f.sectId)?.name || '방외'} · ${f.birthDate.slice(0, 4)}~${f.alive ? '생존' : f.deathDate.slice(0, 4)})</option>`).join('');
     if (prevC) sc.value = prevC;
+
+    const sm = $('selArtMaster'), prevM = sm.value;
+    sm.innerHTML = `<option value="__auto__">새 극의자 AI 자동 등재</option><option value="__creator__">창시자 본인이 극의자</option><option value="">없음 (극의자 미달성)</option>` + S.figures.map(f => `<option value="${esc(f.id)}">${esc(f.name)} (${getSect(f.sectId)?.name || '방외'} · ${f.realm || '절정'} · ${f.birthDate.slice(0, 4)}~${f.alive ? '생존' : f.deathDate.slice(0, 4)})</option>`).join('');
+    if (prevM) sm.value = prevM;
   }
 
   function renderEvolveTab() {
@@ -1594,6 +1608,8 @@ JSON 출력: {"verdict":"통과|교정 완료","summary":"총평 1문장","fixes
     if (!S.artKw.length) { toast('영감 단어를 최소 1개 이상 직접 입력해 주십시오.', 'err'); return; }
 
     const realm = getRealm(S.artRealmId), sect = getSect($('selArtSect').value), creator = getFig($('selArtCreator').value);
+    const masterSel = $('selArtMaster')?.value ?? '__auto__';
+    const pickedMaster = (masterSel && masterSel !== '__auto__' && masterSel !== '__creator__') ? getFig(masterSel) : null;
     const artType = $('selArtType').value, note = $('inpArtNote').value.trim(), dateInp = $('inpArtDate').value.trim();
 
     let minY = sect ? parseYMD(sect.foundedDate).y : 700, maxY = NOW_YEAR;
@@ -1601,7 +1617,20 @@ JSON 출력: {"verdict":"통과|교정 완료","summary":"총평 1문장","fixes
     const defY = Math.min(maxY, Math.max(minY, Math.round((minY + maxY) / 2)));
     const createdDate = dateInp ? normDate(dateInp, defY) : `${pad(defY, 4)}-06-18`;
 
-    showLoading('무공 비급 상세 창안 중...', `[${realm.name}] 경지의 운기 원리 · 초식 · 구결 · 약점을 세밀하게 집필하고 있습니다.`);
+    if (pickedMaster && figLifeSpan(pickedMaster).endY < parseYMD(createdDate).y) {
+      toast(`선택한 극의자(${pickedMaster.name})는 창안 시점(${parseYMD(createdDate).y}년) 이전에 사망했습니다.`, 'err');
+      return;
+    }
+
+    const masterRule = masterSel === '__auto__'
+      ? '창시자 외에 이 무공의 극의(極意)에 도달한 후대 또는 동시대 고수(극의자)를 창안일 이후 활동기로 함께 상세 설정하라(JSON의 master, masterNote 작성).'
+      : masterSel === '__creator__'
+        ? '창시자 본인이 이 무공의 유일한 극의자다. masterNote에 창시자가 극의에 도달한 경위를 상세 서술하라(master 객체는 null).'
+        : pickedMaster
+          ? `기존 인물 ${pickedMaster.name}(${fmtLife(pickedMaster)})이 이 무공의 극의자다. masterNote에 극의 도달 경위를 생애 연대에 맞춰 서술하라(master 객체는 null).`
+          : '아직 극의에 도달한 자가 없다(master: null, masterNote: "").';
+
+    showLoading('무공 비급 상세 창안 중...', `[${realm.name}] 경지의 운기 원리 · 초식 · 구결 · 극의자를 세밀하게 집필하고 있습니다.`);
     try {
       const prompt = [
         CHRONO_OWNERSHIP_RULE,
@@ -1609,6 +1638,7 @@ JSON 출력: {"verdict":"통과|교정 완료","summary":"총평 1문장","fixes
         `[지정 경지] ${realm.name}(${realm.hanja}) — ${realm.desc}`,
         `[무공 분류] ${artType} | [귀속 문파] ${sect ? `${sect.name}(${sect.faction}, 창파 ${sect.foundedDate}, 기풍:${sect.martialStyle})` : '방외 무소속'}`,
         `[창시자] ${creator ? `${creator.name}(${fmtLife(creator)})` : '새 창시자 인물을 연대기에 맞춰 함께 상세 설정'}`,
+        `[극의자 지침] ${masterRule}`,
         `[창안 연월일] ${createdDate} (문파 창파 및 창시자 활동기와 완벽히 일치할 것)`,
         `[사용자 지침] ${note || '없음'}`,
         `비급의 모든 항목을 무협 소설 본편에 바로 쓸 수 있을 만큼 세세하고 풍부하게 작성하라. moves는 5~7초로 각 초식마다 자세·발경·궤적·변화를 2~3문장으로 상세 묘사하라.
@@ -1621,11 +1651,13 @@ JSON 출력:
   "moves": [{ "name": "제1초 초식명(한자)", "desc": "초식의 동작, 내공 운용, 위력과 변화 묘사 (2~3문장 상세)" }],
   "stages": "입문 · 소성 · 대성 · 원융(극의) 단계별 위력과 경지 변화 (상세)",
   "weakness": "수련 시 주화입마 위험, 실전 운용상 제약·단점 및 파훼법 (3~4문장 상세)",
-  "creator": { "name": "창시자명", "title": "별호·직책(사망자면 현임 금지)", "birthDate": "YYYY-MM-DD", "deathDate": "YYYY-MM-DD 또는 빈 문자열", "alive": false, "bio": "상세 생애(4~5문장)", "martialSkill": "무학 특성(2~3문장)", "anecdote": "창안 일화(3~4문장)" }
+  "masterNote": "극의자가 이 무공의 극의에 도달한 경위와 성취 (3~4문장, 없으면 빈 문자열)",
+  "creator": { "name": "창시자명", "title": "별호·직책(사망자면 현임 금지)", "birthDate": "YYYY-MM-DD", "deathDate": "YYYY-MM-DD 또는 빈 문자열", "alive": false, "bio": "상세 생애(4~5문장)", "martialSkill": "무학 특성(2~3문장)", "anecdote": "창안 일화(3~4문장)" },
+  "master": { "name": "극의자명", "title": "별호·직책(사망자면 현임 금지)", "realm": "경지", "birthDate": "YYYY-MM-DD", "deathDate": "YYYY-MM-DD 또는 빈 문자열", "alive": true, "bio": "상세 생애(4~5문장)", "martialSkill": "극의 성취와 전투 방식(2~3문장)", "anecdote": "극의 도달 일화(3~4문장)" }
 }`
       ].join('\n');
 
-      const data = await callGeminiText(prompt, '너는 정통 무협 비급을 저술하는 일대 종사다. 경지에 걸맞은 치밀한 무학 이론과 생생한 초식을 집필하라.');
+      const data = await callGeminiText(prompt, '너는 정통 무협 비급을 저술하는 일대 종사다. 경지에 걸맞은 치밀한 무학 이론과 생생한 초식, 극의자 열전을 집필하라.');
       const finalDate = dateInp ? createdDate : normDate(data.createdDate, defY);
       let creatorName = creator ? creator.name : (data.creator?.name || '무명고수');
       let creatorId = creator ? creator.id : null, creatorFigObj = creator || null;
@@ -1647,10 +1679,37 @@ JSON 출력:
         S.figures.unshift(nf); creatorId = nf.id; creatorFigObj = nf;
       }
 
+      // 극의자(極意者) 연결 및 신규 자동 등재
+      let masterId = null, masterName = '', masterNote = data.masterNote || '';
+      if (masterSel === '__creator__') {
+        masterId = creatorId; masterName = creatorName;
+      } else if (pickedMaster) {
+        masterId = pickedMaster.id; masterName = pickedMaster.name;
+      } else if (masterSel === '__auto__' && data.master?.name) {
+        const cY = parseYMD(finalDate).y;
+        const defMBY = Math.min(NOW_YEAR - 26, Math.max(cY - 12, Math.min(NOW_YEAR - 38, cY + 18)));
+        const mbDate = normDate(data.master.birthDate, defMBY);
+        const mAlive = parseYMD(mbDate).y >= NOW_YEAR - 98 ? Boolean(data.master.alive) : false;
+        const mf = sanitizeFigChronology({
+          id: uid('fig'), sectId: sect ? sect.id : '',
+          name: data.master.name, title: data.master.title || `${data.name || '비급'} 극의자`,
+          realm: data.master.realm || realm.name,
+          birthDate: mbDate,
+          deathDate: mAlive ? '' : normDate(data.master.deathDate, Math.min(NOW_YEAR - 1, Math.max(cY + 18, parseYMD(mbDate).y + 68))),
+          alive: mAlive,
+          bio: data.master.bio || `[${data.name}]의 극의에 도달한 고수.`,
+          martialSkill: data.master.martialSkill || `[${data.name}]을 극의의 경지로 승화시켜 구사함.`,
+          relations: sect ? `${sect.name}의 전승을 극치로 끌어올림.` : '강호에 극의의 이름을 남김.',
+          anecdote: data.master.anecdote || `[${data.name}]의 극의에 도달하여 강호를 진동시켰다.`
+        }, sect?.foundedDate);
+        S.figures.unshift(mf); masterId = mf.id; masterName = mf.name;
+      }
+
       const art = {
         id: uid('art'), name: data.name || '무명비급', hanja: data.hanja || '',
         realmId: realm.id, realm: realm.name, type: data.type || (artType === '자동' ? '무공' : artType),
         sectId: sect ? sect.id : '', creatorId, creatorName, createdDate: finalDate,
+        masterId, masterName, masterNote,
         motto: data.motto || '', origin: data.origin || '', principle: data.principle || '',
         moves: Array.isArray(data.moves) ? data.moves : [], stages: data.stages || '', weakness: data.weakness || '',
         keywords: [...S.artKw], parentArtId: null
@@ -1667,6 +1726,41 @@ JSON 출력:
       toast(`[${art.name}] (${art.realm}) 비급 창안${art.auditReport ? ' 및 이중 감수' : ''} 완료!`, 'ok');
       openArtModal(art.id);
     } catch (e) { hideLoading(); toast('무공 창안 실패: ' + e.message, 'err'); }
+  }
+
+  // 기존 비급에 극의자(極意者) AI 집필 · 등재
+  async function generateArtMasterAI(art) {
+    const sect = getSect(art.sectId);
+    const cY = parseYMD(art.createdDate).y;
+    const prompt = [
+      CHRONO_OWNERSHIP_RULE,
+      `[대상 무공] ${art.name}(${art.hanja}) | 경지:${art.realm} | 분류:${art.type} | 창안:${art.createdDate} | 창시자:${art.creatorName || '미상'} | 소속:${sect ? sect.name : '방외'}`,
+      `[무공 개요·성취] ${art.origin} ${art.stages || ''}`,
+      `위 무공의 극의(極意)에 도달한 전설적 또는 당대 고수(극의자) 1명을 창안일(${art.createdDate}) 이후의 활동기에 맞춰 세밀하게 집필하라. 강호 1000년 이전 사망자에게는 절대 '현임' 직책을 붙이지 마라.
+JSON 출력: {"masterNote":"이 무공의 극의에 도달한 경위와 성취(3~4문장)","master":{"name":"인물명","title":"별호·직책","realm":"경지","birthDate":"YYYY-MM-DD","deathDate":"YYYY-MM-DD 또는 빈 문자열","alive":true,"bio":"상세 생애(4~5문장)","martialSkill":"극의 운용과 전투 스타일(3~4문장)","relations":"문파·동시대 인물 관계(3문장)","anecdote":"극의 도달 대표 일화(3~4문장)"}}`
+    ].join('\n');
+    const data = await callGeminiText(prompt, '너는 무공의 극의에 도달한 고수의 열전을 편찬하는 무림 사관이다.');
+    const m = data.master || {};
+    const defBY = Math.min(NOW_YEAR - 26, Math.max(cY - 12, Math.min(NOW_YEAR - 38, cY + 18)));
+    const bDate = normDate(m.birthDate, defBY);
+    const alive = parseYMD(bDate).y >= NOW_YEAR - 98 ? Boolean(m.alive) : false;
+    const mf = sanitizeFigChronology({
+      id: uid('fig'), sectId: sect ? sect.id : '',
+      name: m.name || `${art.name} 극의자`,
+      title: m.title || `${art.name} 극의자`,
+      realm: m.realm || art.realm,
+      birthDate: bDate,
+      deathDate: alive ? '' : normDate(m.deathDate, Math.min(NOW_YEAR - 1, Math.max(cY + 18, parseYMD(bDate).y + 68))),
+      alive,
+      bio: m.bio || `[${art.name}]의 극의에 도달한 고수.`,
+      martialSkill: m.martialSkill || `[${art.name}]을 극의의 경지로 완성하였다.`,
+      relations: m.relations || (sect ? `${sect.name}의 전승을 빛냄.` : '강호에 깊은 족적을 남김.'),
+      anecdote: m.anecdote || `[${art.name}]의 극의를 깨우쳐 강호에 이름을 떨쳤다.`
+    }, sect?.foundedDate);
+    S.figures.unshift(mf);
+    art.masterId = mf.id;
+    art.masterName = mf.name;
+    art.masterNote = data.masterNote || mf.anecdote;
   }
 
   async function doEvolveArt() {
@@ -1936,6 +2030,7 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
             <div class="tags">
               <span class="tag tag-gold">${esc(a.realm)}</span><span class="tag">${esc(a.type)}</span>
               <span class="tag">${esc(getSect(a.sectId)?.name || '방외')}</span><span class="tag">${fmtDate(a.createdDate)} 창안</span>
+              ${a.masterName ? `<span class="tag tag-gold">극의자: ${esc(a.masterName)}</span>` : ''}
               ${a.auditReport ? `<span class="tag tag-jade">감수 필</span>` : ''}
               ${parent ? `<span class="tag tag-jade">${esc(parent.name)} 발전판</span>` : ''}
             </div>
@@ -1950,6 +2045,7 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
     const a = getArt(artId); if (!a) return;
     const s = getSect(a.sectId), parent = a.parentArtId ? getArt(a.parentArtId) : null;
     const children = S.arts.filter(x => x.parentArtId === a.id);
+    const masterFig = a.masterId ? getFig(a.masterId) : S.figures.find(f => a.masterName && f.name === a.masterName);
 
     $('detailTitle').textContent = `${a.name} ${a.hanja ? '(' + a.hanja + ')' : ''}`;
     $('detailBody').innerHTML = `
@@ -1957,6 +2053,7 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
       <div class="tags" style="margin-bottom:10px;">
         <span class="tag tag-gold">${esc(a.realm)}</span><span class="tag">${esc(a.type)}</span>
         <span class="tag">${s ? esc(s.name) : '방외'}</span><span class="tag">창시자: ${esc(a.creatorName || '미상')}</span>
+        ${a.masterName ? `<span class="tag tag-gold">극의자: ${esc(a.masterName)}</span>` : ''}
         <span class="tag">${fmtDate(a.createdDate)} 창안</span>
         ${(a.keywords || []).map(k => `<span class="tag">#${esc(k)}</span>`).join('')}
       </div>
@@ -1967,6 +2064,28 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
           <input id="editArtDate" class="inp" style="max-width:165px;padding:6px 9px;" value="${esc(a.createdDate)}">
           <button id="btnSaveArtDate" class="btn btn-xs" type="button">창안일 저장</button>
           ${s ? `<button id="btnArtGoSect" class="btn btn-xs" type="button">${esc(s.name)} 문파록</button>` : ''}
+        </div>
+      </div>
+
+      <div class="doc-box">
+        <div class="doc-h">극의자 (極意者 · 이 무공의 극의에 도달한 고수)</div>
+        ${a.masterName ? `
+          <div class="row-between" style="margin-bottom:6px;">
+            <div class="row">
+              <strong style="color:var(--gold2);">${esc(a.masterName)}</strong>
+              ${masterFig ? `<span class="tag tag-gold">${esc(masterFig.realm || a.realm)}</span><span class="tag">${esc(getSect(masterFig.sectId)?.name || '방외')}</span>` : ''}
+            </div>
+            ${masterFig ? `<button id="btnArtGoMaster" class="btn btn-gold btn-xs" type="button">극의자 열전 보기</button>` : ''}
+          </div>
+          ${a.masterNote ? `<p class="doc-p" style="margin-bottom:8px;">${esc(a.masterNote)}</p>` : ''}
+        ` : `<p class="doc-p" style="color:var(--muted);margin-bottom:8px;">아직 등재된 극의자가 없습니다. 기존 인물을 지정하거나 AI로 새로 등재할 수 있습니다.</p>`}
+        <div class="row">
+          <select id="selArtModalMaster" class="sel" style="max-width:225px;padding:6px 8px;">
+            <option value="">극의자 해제</option>
+            ${S.figures.map(f => `<option value="${esc(f.id)}" ${masterFig && masterFig.id === f.id ? 'selected' : ''}>${esc(f.name)} (${esc(getSect(f.sectId)?.name || '방외')} · ${esc(f.realm || '절정')})</option>`).join('')}
+          </select>
+          <button id="btnSaveArtMaster" class="btn btn-xs" type="button">지정 저장</button>
+          <button id="btnGenArtMaster" class="btn btn-gold btn-xs" type="button">${a.masterName ? 'AI 극의자 재집필' : 'AI 극의자 등재'}</button>
         </div>
       </div>
 
@@ -1992,6 +2111,23 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
       <button id="btnArtDelete" class="btn btn-sm btn-danger" type="button">비급 삭제</button>`;
     $('modalDetail').classList.remove('hidden');
 
+    if ($('btnArtGoMaster') && masterFig) $('btnArtGoMaster').onclick = () => openFigModal(masterFig.id);
+    $('btnSaveArtMaster').onclick = () => {
+      const fid = $('selArtModalMaster').value;
+      if (!fid) { a.masterId = null; a.masterName = ''; a.masterNote = ''; }
+      else {
+        const mf = getFig(fid);
+        if (mf) { a.masterId = mf.id; a.masterName = mf.name; }
+      }
+      saveState(); renderAll(); openArtModal(a.id); toast('극의자 지정을 저장했습니다.', 'ok');
+    };
+    $('btnGenArtMaster').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('극의자(極意者) 집필 중...', `[${a.name}]의 극의에 도달한 고수를 열전에 등재하고 있습니다.`);
+      try { await generateArtMasterAI(a); saveState(); renderAll(); openArtModal(a.id); toast(`[${a.masterName}]을 극의자로 등재했습니다.`, 'ok'); }
+      catch (e) { toast('극의자 집필 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+
     $('btnArtDoubleAudit').onclick = async () => {
       if (!requireApiKey()) return;
       showLoading('비급 이중 검토 재감수 중...', `[${a.realm}] 경지 리얼리즘 · 연대기 · 소유권을 재검증합니다.`);
@@ -2008,11 +2144,45 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
     };
   }
 
+  function matchesFigRealm(figRealm, target) {
+    if (!target) return true;
+    const r = String(figRealm || '').trim();
+    if (target === '절정') return r.includes('절정') && !r.includes('초절정');
+    return r.includes(target);
+  }
+
   function renderFigsList() {
+    const fs = $('filterFigSect'), fr = $('filterFigRealm');
+    const pvS = fs ? fs.value : '', pvR = fr ? fr.value : '';
+    if (fs) {
+      fs.innerHTML = `<option value="">전체 문파</option><option value="__none__">방외 무소속</option>` + S.sects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+      fs.value = pvS;
+      fs.onchange = renderFigsList;
+    }
+    if (fr) {
+      const baseRealms = ART_REALMS.map(r => r.name);
+      const extraRealms = [...new Set(S.figures.map(f => String(f.realm || '').trim()).filter(r => r && !baseRealms.some(b => matchesFigRealm(r, b))))];
+      fr.innerHTML = `<option value="">전체 경지</option>` + [...baseRealms, ...extraRealms].map(nm => `<option value="${esc(nm)}">${esc(nm)}</option>`).join('');
+      fr.value = pvR;
+      fr.onchange = renderFigsList;
+    }
+
+    const list = S.figures.filter(f => {
+      if (fs?.value === '__none__' && f.sectId) return false;
+      if (fs?.value && fs.value !== '__none__' && f.sectId !== fs.value) return false;
+      if (fr?.value && !matchesFigRealm(f.realm, fr.value)) return false;
+      return true;
+    });
+    if ($('figsShownCnt')) $('figsShownCnt').textContent = list.length;
+    if ($('figsTotalCnt')) $('figsTotalCnt').textContent = S.figures.length;
+
     const el = $('figsList');
     if (!S.figures.length) { el.innerHTML = `<div class="empty">등록된 강호 인물이 없습니다. 문파 창설이나 무공 창안 시 자동으로 등재됩니다.</div>`; return; }
-    el.innerHTML = S.figures.map(f => {
+    if (!list.length) { el.innerHTML = `<div class="empty">선택한 문파·경지 조건에 해당하는 인물이 없습니다.</div>`; return; }
+
+    el.innerHTML = list.map(f => {
       const img = S.imgCache['fig_' + f.id], issues = detectFigIssues(f);
+      const masterArts = S.arts.filter(a => a.masterId === f.id || (a.masterName && a.masterName === f.name));
       return `
         <div class="item-card" data-fid="${esc(f.id)}">
           <div class="thumb-pt">${img ? `<img src="${img}" alt="초상화">` : esc(f.name.slice(0, 1))}</div>
@@ -2022,6 +2192,7 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
               <span class="tag tag-gold">${esc(f.realm || '절정')}</span>
               <span class="tag">${esc(getSect(f.sectId)?.name || '방외')}</span>
               <span class="tag">${fmtLife(f)}</span>
+              ${masterArts.length ? `<span class="tag tag-jade">극의자: ${esc(masterArts.map(a => a.name).join(', '))}</span>` : ''}
               ${issues.length ? `<span class="tag tag-warn">연대기·소유권 점검 (${issues.length})</span>` : ''}
             </div>
             <p class="item-desc">${esc(f.bio)}</p>
@@ -2034,6 +2205,9 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
   function openFigModal(figId) {
     const f = getFig(figId); if (!f) return;
     const s = getSect(f.sectId), img = S.imgCache['fig_' + f.id], issues = detectFigIssues(f);
+    const masterArts = S.arts.filter(a => a.masterId === f.id || (a.masterName && a.masterName === f.name));
+    const createdArts = S.arts.filter(a => a.creatorId === f.id || (a.creatorName && a.creatorName === f.name));
+    const realmOpts = [...new Set([...ART_REALMS.map(r => r.name), ...(f.realm ? [f.realm] : [])])];
 
     $('detailTitle').textContent = `${f.name} ${f.title ? '— ' + f.title : ''}`;
     $('detailBody').innerHTML = `
@@ -2055,18 +2229,37 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
         <span class="tag tag-gold">${esc(f.realm || '절정')}</span>
         <span class="tag">${s ? esc(s.name) : '방외'}</span>
         <span class="tag">${fmtLife(f)}</span>
+        ${masterArts.length ? `<span class="tag tag-jade">극의자 (${masterArts.length})</span>` : ''}
       </div>
 
       <div class="doc-box">
-        <div class="doc-h">생몰년월일 · 직책 직접 조정 (현세 강호 1000년 기준)</div>
+        <div class="doc-h">문파 · 경지 · 직책 · 생몰년월일 직접 조정 (현세 강호 1000년 기준)</div>
         <div class="row" style="margin-bottom:6px;">
-          <input id="editFigTitle" class="inp" style="max-width:210px;padding:6px 8px;" value="${esc(f.title || '')}" placeholder="직책·별호">
+          <select id="editFigSect" class="sel" style="max-width:170px;padding:6px 8px;">
+            <option value="">방외 무소속</option>
+            ${S.sects.map(x => `<option value="${esc(x.id)}" ${f.sectId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+          </select>
+          <select id="editFigRealm" class="sel" style="max-width:125px;padding:6px 8px;">
+            ${realmOpts.map(nm => `<option value="${esc(nm)}" ${f.realm === nm ? 'selected' : ''}>${esc(nm)}</option>`).join('')}
+          </select>
+          <input id="editFigTitle" class="inp" style="max-width:190px;padding:6px 8px;" value="${esc(f.title || '')}" placeholder="직책·별호">
+        </div>
+        <div class="row" style="margin-bottom:6px;">
           <input id="editFigBirth" class="inp" style="max-width:130px;padding:6px 8px;" value="${esc(f.birthDate)}" placeholder="생년월일">
           <input id="editFigDeath" class="inp" style="max-width:130px;padding:6px 8px;" value="${esc(f.deathDate || '')}" placeholder="몰년월일" ${f.alive ? 'disabled' : ''}>
           <label class="row" style="font-size:12px;"><input id="editFigAlive" type="checkbox" ${f.alive ? 'checked' : ''}> 생존</label>
           <button id="btnSaveFigLife" class="btn btn-xs" type="button">저장</button>
         </div>
       </div>
+
+      ${(masterArts.length || createdArts.length) ? `
+        <div class="doc-box">
+          <div class="doc-h">연관 비급 (창안 · 극의자)</div>
+          <div class="chips">
+            ${masterArts.map(a => `<button class="chip active" data-jump-art="${esc(a.id)}" type="button">극의자: [${esc(a.realm)}] ${esc(a.name)}</button>`).join('')}
+            ${createdArts.map(a => `<button class="chip" data-jump-art="${esc(a.id)}" type="button">창안: [${esc(a.realm)}] ${esc(a.name)}</button>`).join('')}
+          </div>
+        </div>` : ''}
 
       <div class="doc-box"><div class="doc-h">인물 열전 · 성품 및 행적</div><p class="doc-p">${esc(f.bio)}</p></div>
       ${f.martialSkill ? `<div class="doc-box"><div class="doc-h">무학 성취 및 전투 스타일</div><p class="doc-p">${esc(f.martialSkill)}</p></div>` : ''}
@@ -2079,6 +2272,7 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
       <button id="btnFigDelete" class="btn btn-sm btn-danger" type="button">인물 삭제</button>`;
     $('modalDetail').classList.remove('hidden');
 
+    $('detailBody').querySelectorAll('[data-jump-art]').forEach(b => { b.onclick = () => openArtModal(b.dataset.jumpArt); });
     if (img) $('figArtFrame').onclick = () => openLightbox(`${f.name} 초상화`, img, `${f.name}-portrait.png`);
     $('btnGenFigImg').onclick = async () => {
       if (!requireApiKey()) return;
@@ -2093,12 +2287,14 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
     };
     $('editFigAlive').onchange = e => { $('editFigDeath').disabled = e.target.checked; };
     $('btnSaveFigLife').onclick = () => {
+      f.sectId = $('editFigSect').value;
+      f.realm = $('editFigRealm').value || f.realm;
       f.title = $('editFigTitle').value.trim() || f.title;
       f.birthDate = normDate($('editFigBirth').value, 930);
       f.alive = $('editFigAlive').checked;
       f.deathDate = f.alive ? '' : normDate($('editFigDeath').value, Math.min(NOW_YEAR - 1, parseYMD(f.birthDate).y + 65));
-      sanitizeFigChronology(f, s?.foundedDate);
-      saveState(); renderAll(); openFigModal(f.id); toast('연대·직책을 저장했습니다.', 'ok');
+      sanitizeFigChronology(f, getSect(f.sectId)?.foundedDate);
+      saveState(); renderAll(); openFigModal(f.id); toast('문파·경지·연대를 저장했습니다.', 'ok');
     };
     if ($('btnFigGoSect')) $('btnFigGoSect').onclick = () => openSectModal(s.id);
     $('btnFigEnrich').onclick = async () => {
@@ -2109,7 +2305,9 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
     };
     $('btnFigDelete').onclick = async () => {
       if (!(await askConfirm('인물 삭제', `[${f.name}] 열전을 삭제하시겠습니까?`))) return;
-      S.figures = S.figures.filter(x => x.id !== f.id); await ImgDB.del('fig_' + f.id);
+      S.figures = S.figures.filter(x => x.id !== f.id);
+      S.arts.forEach(a => { if (a.masterId === f.id) a.masterId = null; });
+      await ImgDB.del('fig_' + f.id);
       $('modalDetail').classList.add('hidden'); saveState(); renderAll(); toast('인물을 삭제했습니다.');
     };
   }
@@ -2135,6 +2333,7 @@ JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7
     if (tab === 'map') renderMap();
     if (tab === 'evolve') renderEvolveTab();
     if (tab === 'art') renderArtTab();
+    if (tab === 'figs') renderFigsList();
   }
 
   function openSettingsModal() {
