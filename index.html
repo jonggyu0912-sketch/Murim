@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>무림 비급 창안소</title>
+<style>
+  :root {
+    --bg:#0e0b09; --bg2:#16110d; --card:#1d1611; --card2:#251d16;
+    --line:#3b2f23; --line2:#544230; --ink:#efe6d6; --muted:#a69681;
+    --gold:#d4af68; --gold2:#f2d99b; --seal:#a8362a; --seal-bg:rgba(168,54,42,.18);
+    --jade:#5ca186; --jade-bg:rgba(92,161,134,.16); --warn:#d89b44; --err:#d96259;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body {
+    margin:0; padding:0; width:100%; min-height:100vh;
+    background:var(--bg); background-image:radial-gradient(circle at 50% 0%,#211811 0%,var(--bg) 60%);
+    color:var(--ink); font-family:"Noto Serif KR","Batang","AppleMyungjo",Georgia,serif;
+    font-size:14px; line-height:1.58; overflow-x:hidden;
+  }
+  button, input, select, textarea { font-family:inherit; color:var(--ink); }
+  button { cursor:pointer; }
+  .hidden { display:none !important; }
+
+  .hdr {
+    position:sticky; top:0; z-index:40; background:rgba(14,11,9,.94);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:10px 14px;
+  }
+  .hdr-top { display:flex; align-items:center; justify-content:space-between; gap:8px; max-width:960px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:9px; }
+  .seal-mark {
+    width:28px; height:28px; border-radius:5px; background:var(--seal); color:#f8ece4;
+    display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:15px;
+    border:1px solid #d46558; box-shadow:0 2px 8px rgba(168,54,42,.35); flex-shrink:0;
+  }
+  .brand-title { font-size:16px; font-weight:800; color:var(--gold2); letter-spacing:.04em; }
+  .hdr-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; max-width:960px; margin:8px auto 0; }
+  .pill { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:7px; background:var(--card); border:1px solid var(--line); font-size:12px; color:var(--muted); }
+  .pill strong { color:var(--gold2); font-weight:700; }
+  .pill-btn { background:var(--card2); border:1px solid var(--line2); color:var(--ink); padding:4px 10px; border-radius:7px; font-size:12px; display:inline-flex; align-items:center; gap:5px; }
+  .pill-btn:hover { border-color:var(--gold); color:var(--gold2); }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--err); display:inline-block; }
+  .dot.on { background:var(--jade); }
+
+  .main { max-width:960px; margin:0 auto; padding:12px 12px 92px; }
+  .panel { background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 6px 24px rgba(0,0,0,.32); }
+  .sec-hd { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid rgba(59,47,35,.7); }
+  .sec-title { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:800; color:var(--gold2); margin:0; }
+  .hanja-badge { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:5px; border:1px solid var(--gold); color:var(--gold2); background:rgba(212,175,104,.12); font-size:12px; font-weight:700; flex-shrink:0; }
+  .sec-sub { margin:4px 0 0; font-size:12px; color:var(--muted); }
+
+  .btn { padding:9px 14px; border-radius:8px; border:1px solid var(--line2); background:var(--card2); color:var(--ink); font-size:13px; font-weight:600; transition:all .15s; }
+  .btn:hover:not(:disabled) { border-color:var(--gold); color:var(--gold2); }
+  .btn:disabled { opacity:.42; cursor:not-allowed; }
+  .btn-primary { background:linear-gradient(135deg,#8b2b21,#611d16); border-color:#c25548; color:#fff3e6; box-shadow:0 4px 14px rgba(139,43,33,.35); }
+  .btn-primary:hover:not(:disabled) { background:linear-gradient(135deg,#a53529,#77241c); color:#fff; border-color:#df7467; }
+  .btn-gold { background:linear-gradient(135deg,#4b391e,#2f2313); border-color:var(--gold); color:var(--gold2); }
+  .btn-sm { padding:6px 10px; font-size:12px; border-radius:7px; }
+  .btn-xs { padding:4px 8px; font-size:11px; border-radius:6px; }
+  .btn-danger { border-color:#7c3530; color:#f0a19a; background:rgba(168,54,42,.12); }
+  .btn-full { width:100%; }
+
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .row-between { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  @media (max-width:600px) { .grid-2 { grid-template-columns:1fr; } }
+
+  .field { margin-bottom:10px; }
+  .field label { display:block; font-size:12px; color:var(--gold); margin-bottom:4px; font-weight:600; }
+  .inp, .sel, .ta { width:100%; padding:9px 11px; border-radius:8px; background:#120e0b; border:1px solid var(--line); color:var(--ink); font-size:13px; outline:none; }
+  .inp:focus, .sel:focus, .ta:focus { border-color:var(--gold); }
+  .ta { min-height:68px; resize:vertical; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:6px 10px; border-radius:7px; background:var(--card); border:1px solid var(--line); color:var(--muted); font-size:12px; font-weight:600; transition:all .14s; }
+  .chip:hover { border-color:var(--line2); color:var(--ink); }
+  .chip.active { background:rgba(212,175,104,.16); border-color:var(--gold); color:var(--gold2); }
+  .chip:disabled { opacity:.3; cursor:not-allowed; }
+  .tier-desc { margin-top:7px; padding:8px 10px; border-radius:8px; background:rgba(212,175,104,.07); border:1px solid rgba(212,175,104,.25); font-size:12px; color:#ddd0bc; }
+
+  /* 직접 입력 영감 태그 */
+  .kw-box { padding:10px; border-radius:9px; background:#120e0b; border:1px solid var(--line); margin-bottom:10px; }
+  .kw-input-row { display:flex; gap:6px; margin-bottom:8px; }
+  .kw-tags { display:flex; flex-wrap:wrap; gap:6px; min-height:28px; align-items:center; }
+  .kw-tag {
+    display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:7px;
+    background:rgba(212,175,104,.16); border:1px solid var(--gold); color:var(--gold2);
+    font-size:12.5px; font-weight:700;
+  }
+  .kw-tag button { background:none; border:none; color:#e5a59e; font-size:14px; line-height:1; padding:0; }
+  .kw-saved { margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); }
+  .kw-saved-chip {
+    display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:6px;
+    background:var(--card); border:1px solid var(--line); color:#d8cbb8; font-size:11.5px; cursor:pointer;
+  }
+  .kw-saved-chip:hover { border-color:var(--gold); color:var(--gold2); }
+  .kw-saved-chip .x { color:#d87a73; font-weight:700; padding-left:2px; }
+
+  /* 여지도 */
+  .map-wrap { position:relative; width:100%; height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--line2); background:#14100c; touch-action:none; user-select:none; }
+  @media (max-width:600px) { .map-wrap { height:340px; } }
+  .map-svg { width:100%; height:100%; display:block; }
+  .map-ctrls { position:absolute; right:10px; top:10px; z-index:5; display:flex; flex-direction:column; gap:6px; }
+  .map-ctrl-btn { width:34px; height:34px; border-radius:8px; background:rgba(18,14,11,.88); border:1px solid var(--line2); color:var(--gold2); font-size:15px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .map-relocate-bar { position:absolute; left:10px; right:54px; top:10px; z-index:6; background:rgba(168,54,42,.92); color:#fff; padding:7px 10px; border-radius:8px; font-size:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .mnode { cursor:pointer; }
+  .map-detail { margin-top:10px; padding:12px; border-radius:10px; background:var(--card); border:1px solid var(--line); }
+
+  /* 목록 카드 */
+  .list-grid { display:grid; grid-template-columns:1fr; gap:10px; }
+  .item-card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; gap:12px; align-items:flex-start; cursor:pointer; transition:border-color .15s; }
+  .item-card:hover { border-color:var(--gold); }
+  .thumb-sq { width:56px; height:56px; border-radius:8px; flex-shrink:0; background:#120e0b; border:1px solid var(--line2); overflow:hidden; display:flex; align-items:center; justify-content:center; color:var(--gold); font-weight:800; font-size:17px; }
+  .thumb-pt { width:52px; height:68px; border-radius:8px; flex-shrink:0; background:#120e0b; border:1px solid var(--line2); overflow:hidden; display:flex; align-items:center; justify-content:center; color:var(--gold); font-weight:800; font-size:17px; }
+  .thumb-sq img, .thumb-pt img { width:100%; height:100%; object-fit:cover; display:block; }
+  .item-body { flex:1; min-width:0; }
+  .item-title { font-size:15px; font-weight:800; color:var(--gold2); margin:0 0 4px; }
+  .item-desc { font-size:12px; color:#cfc3b0; margin:5px 0 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .tags { display:flex; flex-wrap:wrap; gap:5px; }
+  .tag { display:inline-block; padding:2px 7px; border-radius:5px; font-size:11px; border:1px solid var(--line2); background:rgba(255,255,255,.03); color:var(--muted); }
+  .tag-gold { border-color:rgba(212,175,104,.5); color:var(--gold2); background:rgba(212,175,104,.12); }
+  .tag-jade { border-color:rgba(92,161,134,.55); color:#9de0c4; background:var(--jade-bg); }
+  .tag-warn { border-color:rgba(216,155,68,.65); color:#f6cd8c; background:rgba(216,155,68,.15); }
+
+  /* 화첩 & 상세 */
+  .art-panel { display:flex; gap:12px; align-items:center; padding:10px; border-radius:10px; background:#120e0b; border:1px solid var(--line2); margin-bottom:12px; }
+  .art-frame-sq { width:92px; height:92px; border-radius:9px; flex-shrink:0; background:#1a140f; border:1px solid var(--gold); overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); font-size:12px; text-align:center; }
+  .art-frame-pt { width:82px; height:108px; border-radius:9px; flex-shrink:0; background:#1a140f; border:1px solid var(--gold); overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); font-size:12px; text-align:center; }
+  .art-frame-sq img, .art-frame-pt img { width:100%; height:100%; object-fit:cover; display:block; }
+
+  .doc-box { padding:10px 12px; border-radius:9px; background:#14100c; border:1px solid var(--line); margin-bottom:10px; }
+  .doc-h { font-size:12px; font-weight:700; color:var(--gold); margin:0 0 6px; letter-spacing:.04em; }
+  .doc-p { margin:0; font-size:13px; color:#e5dac7; white-space:pre-wrap; }
+  .move-item { padding:8px 10px; border-radius:8px; background:var(--card); border-left:3px solid var(--gold); margin-bottom:7px; }
+  .move-item:last-child { margin-bottom:0; }
+  .move-nm { font-weight:700; color:var(--gold2); font-size:13px; }
+  .move-ds { font-size:12.5px; color:#d4c8b4; margin-top:3px; white-space:pre-wrap; }
+
+  .bnav { position:fixed; left:0; right:0; bottom:0; z-index:50; background:rgba(14,11,9,.96); backdrop-filter:blur(10px); border-top:1px solid var(--line2); display:grid; grid-template-columns:repeat(7,1fr); padding:5px 4px calc(6px + env(safe-area-inset-bottom,0px)); }
+  .bnav-btn { background:none; border:none; padding:4px 2px; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted); font-size:11px; font-weight:600; }
+  .bnav-icon { width:24px; height:24px; border-radius:6px; border:1px solid var(--line); background:var(--card); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--muted); }
+  .bnav-btn.active { color:var(--gold2); }
+  .bnav-btn.active .bnav-icon { border-color:var(--gold); color:var(--gold2); background:rgba(212,175,104,.18); }
+
+  .modal-bg { position:fixed; inset:0; z-index:80; background:rgba(5,4,3,.78); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:12px; }
+  .modal { width:100%; max-width:680px; max-height:88vh; background:var(--bg2); border:1px solid var(--line2); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 18px 50px rgba(0,0,0,.65); }
+  .modal-hd { padding:12px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--card); }
+  .modal-title { font-size:15px; font-weight:800; color:var(--gold2); margin:0; }
+  .modal-bd { padding:14px; overflow-y:auto; flex:1; }
+  .modal-ft { padding:10px 14px; border-top:1px solid var(--line); background:var(--card); display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+
+  .loading-bg { position:fixed; inset:0; z-index:95; background:rgba(10,8,6,.84); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:18px; }
+  .loading-card { width:100%; max-width:420px; background:var(--bg2); border:1px solid var(--gold); border-radius:12px; padding:18px; text-align:center; }
+  .spinner { width:34px; height:34px; margin:0 auto 10px; border-radius:50%; border:3px solid var(--line2); border-top-color:var(--gold2); animation:spin .9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-log { margin-top:10px; text-align:left; max-height:110px; overflow:hidden; font-size:11px; color:var(--muted); background:#100d0a; border:1px solid var(--line); border-radius:7px; padding:8px; white-space:pre-wrap; word-break:break-all; }
+  .toast-box { position:fixed; left:50%; transform:translateX(-50%); bottom:76px; z-index:99; width:min(92vw,420px); display:flex; flex-direction:column; gap:6px; pointer-events:none; }
+  .toast { padding:10px 13px; border-radius:9px; font-size:13px; background:#231b14; border:1px solid var(--gold); color:var(--ink); box-shadow:0 8px 24px rgba(0,0,0,.5); text-align:center; }
+  .toast.ok { border-color:var(--jade); color:#c9f2e1; }
+  .toast.err { border-color:var(--err); color:#f9c2bd; }
+
+  .switch-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border-radius:8px; background:#120e0b; border:1px solid var(--line); margin-bottom:8px; }
+  .empty { text-align:center; padding:26px 14px; color:var(--muted); font-size:13px; border:1px dashed var(--line); border-radius:10px; }
+  .audit-box { padding:10px 12px; border-radius:9px; margin-bottom:10px; background:rgba(92,161,134,.09); border:1px solid rgba(92,161,134,.45); font-size:12px; color:#d4f0e4; }
+  .audit-box ul { margin:6px 0 0 16px; padding:0; }
+  .issue-banner { padding:9px 11px; border-radius:8px; margin-bottom:10px; background:rgba(216,155,68,.12); border:1px solid rgba(216,155,68,.55); color:#f6d59f; font-size:12px; }
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-top">
+    <div class="brand">
+      <span class="seal-mark">武</span>
+      <span class="brand-title">무림 비급 창안소</span>
+    </div>
+    <button id="btnOpenSettings" class="pill-btn" type="button"><span id="apiDot" class="dot"></span> API 설정</button>
+  </div>
+  <div class="hdr-meta">
+    <span class="pill">현세 <strong>강호 1000년</strong></span>
+    <span class="pill">문파 <strong id="hdrSects">0</strong></span>
+    <span class="pill">비급 <strong id="hdrArts">0</strong></span>
+    <span class="pill">열전 <strong id="hdrFigs">0</strong></span>
+    <span class="pill">비용 <strong id="hdrCost">₩0.0</strong></span>
+    <button id="btnHdrAudit" class="pill-btn" type="button">이중감수 <strong id="hdrAuditState" style="color:var(--jade);">ON</strong></button>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- 1. 강호 여지도 -->
+  <section id="tab-map" class="tab-sec">
+    <div class="panel">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title"><span class="hanja-badge">圖</span> 강호 여지도 (江湖輿地圖)</h2>
+          <p class="sec-sub">구파일방 · 오대세가 · 세외오궁 · 마교 및 창설 문파의 중원·세외 거점 (현세 강호력 1000년)</p>
+        </div>
+        <span class="pill"><strong id="mapNodeCnt">23</strong> 거점</span>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <button id="btnGenMapBg" class="btn btn-gold btn-sm" type="button">AI 수묵 여지도 생성</button>
+        <button id="btnToggleMapBg" class="btn btn-sm hidden" type="button">기본 지도 보기</button>
+        <button id="btnUploadMapBg" class="btn btn-sm" type="button">지도 불러오기</button>
+        <button id="btnClearMapBg" class="btn btn-sm btn-danger hidden" type="button">화폭 제거</button>
+        <input id="inpMapBgFile" type="file" accept="image/*" class="hidden">
+      </div>
+      <div id="mapFilters" class="chips" style="margin-bottom:10px;"></div>
+      <div id="mapWrap" class="map-wrap">
+        <div id="mapRelocateBar" class="map-relocate-bar hidden">
+          <span id="mapRelocateTxt">지도에서 새 위치를 누르십시오.</span>
+          <button id="btnCancelRelocate" class="btn btn-xs" type="button">취소</button>
+        </div>
+        <div id="mapSvgHost" style="width:100%;height:100%;"></div>
+        <div class="map-ctrls">
+          <button id="btnZoomIn" class="map-ctrl-btn" type="button">+</button>
+          <button id="btnZoomOut" class="map-ctrl-btn" type="button">-</button>
+          <button id="btnZoomReset" class="map-ctrl-btn" type="button">원</button>
+        </div>
+      </div>
+      <div id="mapDetail" class="map-detail">
+        <span style="color:var(--muted);font-size:12px;">지도 위의 거점을 누르면 상세 정보와 창설 문파 바로가기가 표시됩니다.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 창파 -->
+  <section id="tab-sect" class="tab-sec hidden">
+    <div class="panel">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title"><span class="hanja-badge">門</span> 개파 제단 (開派祭壇)</h2>
+          <p class="sec-sub">원하는 영감 단어를 직접 입력하고 문파 위상·계파·창파 연월일을 지정하여 문파를 창설합니다.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>영감 단어 직접 입력 (최소 1개 · 최대 5개, 쉼표나 Enter로 추가)</label>
+        <div id="kw-sect"></div>
+      </div>
+
+      <div class="field">
+        <label>문파 위상 (7단계 직접 선택)</label>
+        <div id="sectTierChips" class="chips"></div>
+        <div id="sectTierDesc" class="tier-desc"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>계파 (門風)</label>
+          <div id="sectFactionChips" class="chips"></div>
+        </div>
+        <div class="field">
+          <label>창파 연월일 (강호력 · 선택, 예: 912-04-18)</label>
+          <input id="inpSectFounded" class="inp" placeholder="비워두면 위상에 맞춰 자동 설정">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>창파 지침 · 위치/성격 메모 (선택)</label>
+        <textarea id="inpSectNote" class="ta" placeholder="예: 산서성 태행산 절벽에 자리한 검파, 화산파와 오랜 교류가 있음"></textarea>
+      </div>
+
+      <button id="btnCreateSect" class="btn btn-primary btn-full" type="button">문파 창설 · 강호 연동 집필</button>
+    </div>
+  </section>
+
+  <!-- 3. 창안 -->
+  <section id="tab-art" class="tab-sec hidden">
+    <div class="panel">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title"><span class="hanja-badge">創</span> 비급 창안실 (秘笈創案室)</h2>
+          <p class="sec-sub">원하는 영감 단어를 직접 입력하고 목표 경지를 선택해 새 무공을 상세 집필합니다.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>영감 단어 직접 입력 (최소 1개 · 최대 5개, 쉼표나 Enter로 추가)</label>
+        <div id="kw-art"></div>
+      </div>
+
+      <div class="field">
+        <label>무공 경지 (8단계 직접 선택)</label>
+        <div id="artRealmChips" class="chips"></div>
+        <div id="artRealmDesc" class="tier-desc"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>소속 문파</label>
+          <select id="selArtSect" class="sel"></select>
+        </div>
+        <div class="field">
+          <label>창시자 (기존 인물 또는 신규 자동 등재)</label>
+          <select id="selArtCreator" class="sel"></select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>무공 분류</label>
+          <select id="selArtType" class="sel">
+            <option value="자동">AI 자동 결정</option>
+            <option value="검법">검법 (劍法)</option>
+            <option value="도법">도법 (刀法)</option>
+            <option value="권각">권법·장법·지법 (拳掌指)</option>
+            <option value="창봉">창법·봉법 (槍棒)</option>
+            <option value="내공심법">내공심법 (內功心法)</option>
+            <option value="신법경공">신법·경공 (身法輕功)</option>
+            <option value="암기독공">암기·독공 (暗器毒功)</option>
+            <option value="진법음공">진법·음공 (陣法音功)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>창안 연월일 (강호력 · 선택, 예: 945-10-08)</label>
+          <input id="inpArtDate" class="inp" placeholder="비워두면 창시자·문파 연대에 자동 맞춤">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>창안 지침 · 특징 메모 (선택)</label>
+        <textarea id="inpArtNote" class="ta" placeholder="예: 왼손 발도술 위주의 극쾌검, 내공 소모가 극심함"></textarea>
+      </div>
+
+      <button id="btnCreateArt" class="btn btn-primary btn-full" type="button">무공 창안 · 비급 집필</button>
+    </div>
+  </section>
+
+  <!-- 4. 발전 -->
+  <section id="tab-evolve" class="tab-sec hidden">
+    <div class="panel">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title"><span class="hanja-badge">進</span> 무공 발전실 (武功發展室)</h2>
+          <p class="sec-sub">이미 창안된 무공을 토대로 더 높은 경지의 개량·승화판을 집필합니다. 원류 비급은 영구 보존됩니다.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>원류 무공 선택</label>
+        <select id="selEvoBase" class="sel"></select>
+        <div id="evoBasePreview" class="tier-desc hidden"></div>
+      </div>
+
+      <div class="field">
+        <label>발전 목표 경지 (원류보다 상위 경지 · 자연경은 극의 심화)</label>
+        <div id="evoRealmChips" class="chips"></div>
+      </div>
+
+      <div class="field">
+        <label>추가 영감 단어 직접 입력 (선택 · 최대 3개)</label>
+        <div id="kw-evolve"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>개량 귀속 문파</label>
+          <select id="selEvoSect" class="sel"></select>
+        </div>
+        <div class="field">
+          <label>개량 인물 (선택)</label>
+          <select id="selEvoCreator" class="sel"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>발전 방향 · 개량 메모 (선택)</label>
+        <textarea id="inpEvoNote" class="ta" placeholder="예: 원류의 느린 초식을 보완하고 한기를 검강으로 응축하도록 개량"></textarea>
+      </div>
+
+      <button id="btnRunEvolve" class="btn btn-primary btn-full" type="button">무공 발전 · 승화판 집필</button>
+    </div>
+  </section>
+
+  <!-- 5. 문파록 -->
+  <section id="tab-sects" class="tab-sec hidden">
+    <div class="panel">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title"><span class="hanja-badge">派</span> 강호 문파록 (門派錄)</h2>
+          <p class="sec-sub">창설 문파의 위상 · 조직 체계 · 창파 연대 · 문양 화첩 · 무공 소유권을 열람합니다.</p>
+        </div>
+        <span class="pill">총 <strong id="sectsCnt">0</strong> 문파</span>
+      </div>
+      <div id="sectsList" class="list-grid"></div>
+    </div>
+  </section>
+
+  <!-- 6. 비급고 -->
+  <section id="tab-arts" class="tab-sec hidden">
+    <div class="panel">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title"><span class="hanja-badge">秘</span> 만권 비급고 (秘笈庫)</h2>
+          <p class="sec-sub">창안·발전된 모든 무공 비급을 경지·문파별로 열람합니다.</p>
+        </div>
+        <span class="pill">총 <strong id="artsCnt">0</strong> 비급</span>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <select id="filterArtSect" class="sel" style="max-width:210px;"></select>
+        <select id="filterArtRealm" class="sel" style="max-width:160px;"></select>
+      </div>
+      <div id="artsList" class="list-grid"></div>
+    </div>
+  </section>
+
+  <!-- 7. 인물 열전 -->
+  <section id="tab-figs" class="tab-sec hidden">
+    <div class="panel">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title"><span class="hanja-badge">傳</span> 강호 인물 열전 (人物列傳)</h2>
+          <p class="sec-sub">강호력 1000년 기준 생몰·현임 직책 정합성과 동시대 교류·무공 소유권을 관리합니다.</p>
+        </div>
+        <button id="btnBatchAuditFigs" class="btn btn-gold btn-sm" type="button">연대기·소유권 일괄 점검·교정</button>
+      </div>
+      <div id="figsList" class="list-grid"></div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bnav">
+  <button class="bnav-btn active" data-tab="map" type="button"><span class="bnav-icon">圖</span>여지도</button>
+  <button class="bnav-btn" data-tab="sect" type="button"><span class="bnav-icon">門</span>창파</button>
+  <button class="bnav-btn" data-tab="art" type="button"><span class="bnav-icon">創</span>창안</button>
+  <button class="bnav-btn" data-tab="evolve" type="button"><span class="bnav-icon">進</span>발전</button>
+  <button class="bnav-btn" data-tab="sects" type="button"><span class="bnav-icon">派</span>문파</button>
+  <button class="bnav-btn" data-tab="arts" type="button"><span class="bnav-icon">秘</span>비급</button>
+  <button class="bnav-btn" data-tab="figs" type="button"><span class="bnav-icon">傳</span>열전</button>
+</nav>
+
+<!-- 상세 모달 -->
+<div id="modalDetail" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="detailTitle" class="modal-title">상세 기록</h3>
+      <button id="btnCloseDetail" class="btn btn-xs" type="button">닫기</button>
+    </div>
+    <div id="detailBody" class="modal-bd"></div>
+    <div id="detailFoot" class="modal-ft"></div>
+  </div>
+</div>
+
+<!-- API 설정 모달 -->
+<div id="modalSettings" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 class="modal-title">API · 화폭 · 데이터 설정</h3>
+      <button id="btnCloseSettings" class="btn btn-xs" type="button">닫기</button>
+    </div>
+    <div class="modal-bd">
+      <div class="field">
+        <label>Gemini API Key</label>
+        <input id="inpApiKey" type="password" class="inp" placeholder="AIza...">
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>텍스트 집필 모델</label>
+          <select id="selTextModel" class="sel">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (권장 · 빠름)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (고성능 Flash)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 표준)</option>
+            <option value="gemini-4-neon">gemini-4-neon (Gemini 4 고속 심층)</option>
+            <option value="gemini-4-carbon">gemini-4-carbon (Gemini 4 최강 추론)</option>
+            <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (3.1 Pro)</option>
+            <option value="custom">직접 입력</option>
+          </select>
+          <input id="inpCustomTextModel" class="inp hidden" style="margin-top:6px;" placeholder="모델 ID 직접 입력">
+        </div>
+        <div class="field">
+          <label>이미지 생성 모델 (여지도·문양·초상화)</label>
+          <select id="selImgModel" class="sel">
+            <option value="gemini-3.1-flash-image">gemini-3.1-flash-image (권장)</option>
+            <option value="gemini-3.1-flash-lite-image">gemini-3.1-flash-lite-image (초고속)</option>
+            <option value="gemini-nano-banana-3">gemini-nano-banana-3 (Nano Banana 3)</option>
+            <option value="gemini-nano-banana-2.1">gemini-nano-banana-2.1 (Nano Banana 2.1)</option>
+            <option value="gemini-3-pro-image">gemini-3-pro-image (최고 화질)</option>
+            <option value="custom">직접 입력</option>
+          </select>
+          <input id="inpCustomImgModel" class="inp hidden" style="margin-top:6px;" placeholder="이미지 모델 ID 직접 입력">
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:700;font-size:13px;color:var(--gold2);">창파 시 문파 문양 AI 자동 생성</div>
+          <div style="font-size:11px;color:var(--muted);">새 문파 창설 직후 수묵·금박 문양 화폭을 자동 제작합니다.</div>
+        </div>
+        <input id="chkAutoEmblem" type="checkbox" style="width:18px;height:18px;">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:700;font-size:13px;color:var(--gold2);">이중 검토 (Double-Audit AI 감수)</div>
+          <div style="font-size:11px;color:var(--muted);">창파·창안·발전 직후 연대기(생몰·현임)·소유권·가상 무공명·경지 리얼리즘을 2차 재검증합니다.</div>
+        </div>
+        <input id="chkDoubleAudit" type="checkbox" style="width:18px;height:18px;">
+      </div>
+
+      <div class="doc-box" style="margin-top:12px;">
+        <div class="doc-h">데이터 백업 · 복원 (JSON)</div>
+        <div class="row">
+          <button id="btnExportJson" class="btn btn-sm" type="button">백업 내보내기</button>
+          <button id="btnImportJson" class="btn btn-sm" type="button">백업 불러오기</button>
+          <button id="btnResetAll" class="btn btn-sm btn-danger" type="button">전체 초기화</button>
+          <input id="inpImportFile" type="file" accept="application/json" class="hidden">
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button id="btnSaveSettings" class="btn btn-primary" type="button">설정 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 커스텀 확인 모달 -->
+<div id="modalConfirm" class="modal-bg hidden">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-hd"><h3 id="confirmTitle" class="modal-title">확인</h3></div>
+    <div id="confirmMsg" class="modal-bd" style="font-size:13px;"></div>
+    <div class="modal-ft">
+      <button id="btnConfirmNo" class="btn btn-sm" type="button">취소</button>
+      <button id="btnConfirmYes" class="btn btn-sm btn-primary" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 화폭 확대 모달 -->
+<div id="modalLightbox" class="modal-bg hidden">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-hd">
+      <h3 id="lbTitle" class="modal-title">화폭 감상</h3>
+      <button id="btnCloseLb" class="btn btn-xs" type="button">닫기</button>
+    </div>
+    <div class="modal-bd" style="text-align:center;background:#0a0806;">
+      <img id="lbImg" src="" alt="화폭" style="max-width:100%;max-height:66vh;border-radius:8px;border:1px solid var(--gold);">
+    </div>
+    <div class="modal-ft">
+      <a id="btnLbDownload" class="btn btn-gold btn-sm" download="murim-artwork.png" style="text-decoration:none;">PNG 원본 저장</a>
+    </div>
+  </div>
+</div>
+
+<!-- 로딩 & 토스트 -->
+<div id="loadingOverlay" class="loading-bg hidden">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div id="loadingTitle" style="font-weight:800;color:var(--gold2);font-size:15px;">집필 중...</div>
+    <div id="loadingSub" style="font-size:12px;color:var(--muted);margin-top:4px;">강호의 연대기와 기록을 조율하고 있습니다.</div>
+    <div id="loadingLog" class="loading-log hidden"></div>
+  </div>
+</div>
+<div id="toastBox" class="toast-box"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+   * 1. 핵심 상수 (강호력 현세 1000년 기준 · 내장 단어 완전 폐기)
+   * ========================================================= */
+  const STORAGE_KEY = 'murim_studio_state_v4';
+  const NOW_YEAR = 1000;
+  const FACTIONS = ['정파', '사파', '마교', '세외', '방파', '세가'];
+  const INCUMBENT_RE = /(현임|현\s*(문주|가주|장문|방주|교주|궁주|당주|종주|장로|소문주|소가주|후계자)|당대\s*(문주|가주|장문|방주|교주|궁주))/;
+
+  const SECT_TIERS = [
+    { id: 't1', name: '지방 소문파', hanja: '地方小門', defaultAge: 35, desc: '한 고을·산골을 지키는 소규모 문파. 제자 수십 명, 핵심 전력 이류~일류급.' },
+    { id: 't2', name: '일성 명문', hanja: '一省名門', defaultAge: 85, desc: '한 성(省)에서 이름난 지역 명문·명가. 제자 수백 명, 핵심 전력 일류~절정급.' },
+    { id: 't3', name: '강호 중견파', hanja: '中堅門派', defaultAge: 140, desc: '강호 전역에 이름을 알린 실력파 중견 문파. 핵심 전력 절정급 장로진 보유.' },
+    { id: 't4', name: '일대 대문파', hanja: '一代大派', defaultAge: 230, desc: '구파일방·오대세가에 버금가는 거대 명문. 수천 제자와 절정~초절정급 고수.' },
+    { id: 't5', name: '천하 거대세력', hanja: '天下巨派', defaultAge: 320, desc: '중원 판도를 뒤흔드는 초대형 세력·방파·교단. 초절정~화경급 핵심 전력.' },
+    { id: 't6', name: '무림 태산북두', hanja: '泰山北斗', defaultAge: 460, desc: '소림·무당처럼 수백 년 역사를 지닌 천하 무림의 중심축. 화경 거두급 배출.' },
+    { id: 't7', name: '전설의 성지', hanja: '傳說聖地', defaultAge: 620, desc: '세속을 초월한 극희귀 비경·성지. 초절정·화경 다수, 극히 드물게 현경 전설.' }
+  ];
+
+  const ART_REALMS = [
+    { id: 'r1', name: '삼류', hanja: '三流', desc: '기초 외공과 소박한 초식. 호신·수련 입문용 실전 무예.' },
+    { id: 'r2', name: '이류', hanja: '二流', desc: '운기조식과 초식의 연계가 잡힌 정식 문파 제자급 무공.' },
+    { id: 'r3', name: '일류', hanja: '一流', desc: '강호에 이름을 남길 수 있는 고수의 무학. 내공과 초식의 조화.' },
+    { id: 'r4', name: '절정', hanja: '絕頂', desc: '대문파 장로·문주급 비전 절학. 강기와 심법의 깊은 운용.' },
+    { id: 'r5', name: '초절정', hanja: '超絕頂', desc: '천하에 손꼽히는 진파절학. 검강·호신강기를 자유자재로 구사.' },
+    { id: 'r6', name: '화경', hanja: '化境', desc: '무형의 뜻이 만물과 호응하는 신묘한 경지. 일대 종사의 절예.' },
+    { id: 'r7', name: '현경', hanja: '玄境', desc: '천지자연의 이치를 무학에 녹여낸 전설적 경지. 백 년에 한 번 나올 극의.' },
+    { id: 'r8', name: '자연경', hanja: '自然境', desc: '무공과 천도가 둘이 아닌 무상(無上)의 신화적 극치.' }
+  ];
+
+  // 강호 23개 기본 거점 (압축 테이블)
+  const DEFAULT_MAP_NODES = [
+    ['n_shaolin','소림사','nine','하남성 숭산','0512-04-08',565,315,'천하 무림의 태산북두. 불가 외공과 칠십이절예의 총본산.'],
+    ['n_wudang','무당파','nine','호북성 무당산','0640-03-03',520,400,'도교 내공심법과 태극검·태극권의 정파 양대 산맥.'],
+    ['n_huashan','화산파','nine','섬서성 화산','0618-09-09',465,312,'험준한 서악 화산에 자리한 검파. 매화검수의 전승.'],
+    ['n_kunlun','곤륜파','nine','청해·신강 곤륜산','0580-06-15',215,315,'서역과 중원의 경계, 만년설 곤륜산의 도가 대문파.'],
+    ['n_emei','아미파','nine','사천성 아미산','0695-05-05',382,458,'사천 아미산의 불도 겸수 명문. 섬세하고 날카로운 검술.'],
+    ['n_kongtong','공동파','nine','감숙성 공동산','0605-08-15',372,278,'서북 감숙의 고대 도가 문파. 강맹한 권법과 칠상권.'],
+    ['n_diancang','점창파','nine','운남성 점창산','0710-02-19',325,572,'서남 운남 변방의 쾌검 명문. 칠성검법과 쾌속 검세.'],
+    ['n_zhongnan','종남파','nine','섬서성 종남산','0625-10-01',432,345,'화산과 이웃한 섬서의 정통 도가 검파. 묵직한 천하삼절.'],
+    ['n_qingcheng','청성파','nine','사천성 청성산','0660-07-07',356,416,'사천 청성산의 검파. 신법과 변칙 쾌검이 출중.'],
+    ['n_beggar','개방','nine','호남성 동정호·군산','0590-01-15',580,465,'천하 제일이방. 동정호 군산을 총타로 중원 전역에 정보망.'],
+    ['n_namgung','남궁세가','five','안휘성 합비','0685-03-21',675,392,'오대세가의 수장격. 창궁무애검과 제왕검형으로 군림.'],
+    ['n_tang','사천당가','five','사천성 성도','0650-09-12',398,432,'암기와 독공의 절대 지존. 중원 전역이 경외하는 명가.'],
+    ['n_zhuge','제갈세가','five','호북성 양양','0630-04-14',545,428,'기문진법과 천하 지략의 명가. 정파 무림의 참모 본산.'],
+    ['n_moyong','모용세가','five','요녕성 심양','0702-11-05',782,175,'동북 변방의 귀족 세가. 이기어검과 가전 참격 절예.'],
+    ['n_paeng','하북팽가','five','하북성 석가장','0678-08-08',635,235,'천하 제일 패도 오호단문도. 호쾌하고 강맹한 북방 도가.'],
+    ['n_northsea','북해빙궁','outer','북해 만년빙원','0540-12-21',560,82,'극북 얼음 대륙의 절대 패자. 한빙진기와 빙공의 성지.'],
+    ['n_potala','포달랍궁','outer','서장 고원','0560-05-15',185,472,'서장 설역의 밀교 대성지. 금강 외공과 밀종 심법.'],
+    ['n_beast','남만야수궁','outer','운남·광서 남만 밀림','0615-07-20',435,605,'남만 밀림의 야수 조련과 야성 외공을 숭상하는 세외 강자.'],
+    ['n_hainan','해남파','outer','해남도','0720-06-06',575,638,'남해 절해고도에 자리한 검파. 파도 같은 연환 검세.'],
+    ['n_saiwai','새외천산궁','outer','서역 천산 북로','0610-03-11',145,185,'서역 만년 설봉에 숨어든 신비의 궁. 설산 절예 전승.'],
+    ['n_demonic','천마신교','evil','신강 십만대산','0598-10-31',130,265,'서역 십만대산의 마도 지존. 천마군림보와 천마신공.'],
+    ['n_blood','혈교','evil','섬서·감숙 흑풍곡','0740-04-04',342,345,'피와 살기의 마공을 숭상하는 비밀 혈도 교단.'],
+    ['n_greenwood','녹림칠십이채','evil','하남·산동 태행산맥','0715-09-01',618,288,'중원 산적 세력을 총괄하는 사파의 거대 연합.']
+  ].map(([id, name, cat, region, founded, x, y, desc]) => ({ id, name, cat, region, founded, x, y, desc }));
+
+  const CAT_STYLE = {
+    user: { label: '창설 문파', c: '#f2d99b', bg: '#7a251c' },
+    nine: { label: '구파일방', c: '#79b8e6', bg: '#1e3a52' },
+    five: { label: '오대세가', c: '#6ec49f', bg: '#1b4233' },
+    outer: { label: '세외오궁', c: '#b894e8', bg: '#372352' },
+    evil: { label: '마교·사파', c: '#e8786f', bg: '#4f1d19' }
+  };
+
+  /* =========================================================
+   * 2. 전역 상태 & IndexedDB 이미지 저장소
+   * ========================================================= */
+  const S = {
+    tab: 'map',
+    apiKey: '',
+    textModel: 'gemini-3.5-flash-lite',
+    imgModel: 'gemini-3.1-flash-image',
+    autoEmblem: true,
+    doubleAudit: true,
+    costKrw: 0,
+    sects: [],
+    arts: [],
+    figures: [],
+    myKeywords: [], // 사용자가 직접 입력해 재사용하는 단어 목록 (문자열 배열)
+    // 제단 입력 상태 (직접 입력 문자열 배열)
+    sectKw: [],
+    sectTierId: 't2',
+    sectFaction: '정파',
+    artKw: [],
+    artRealmId: 'r3',
+    evoBaseId: '',
+    evoRealmId: 'r4',
+    evoKw: [],
+    // 여지도 상태
+    mapFilter: 'all', mapSelId: null, mapScale: 1, mapTx: 0, mapTy: 0,
+    mapRelocateSectId: null, mapBgUrl: '', useAiMapBg: true,
+    imgCache: {}
+  };
+
+  const ImgDB = (() => {
+    let dbP = null;
+    const open = () => dbP || (dbP = new Promise(res => {
+      try {
+        if (typeof indexedDB === 'undefined') return res(null);
+        const r = indexedDB.open('murim_img_store_v2', 1);
+        r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('images')) r.result.createObjectStore('images'); };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch (_) { res(null); }
+    }));
+    const run = async (mode, fn) => {
+      const db = await open(); if (!db) return null;
+      return new Promise(res => {
+        try {
+          const tx = db.transaction('images', mode);
+          const req = fn(tx.objectStore('images'));
+          if (req) { req.onsuccess = () => res(req.result || null); req.onerror = () => res(null); }
+          else { tx.oncomplete = () => res(true); tx.onerror = () => res(false); }
+        } catch (_) { res(null); }
+      });
+    };
+    return {
+      get: k => run('readonly', s => s.get(k)),
+      set: (k, v) => { S.imgCache[k] = v; return run('readwrite', s => { s.put(v, k); }); },
+      del: k => { delete S.imgCache[k]; return run('readwrite', s => { s.delete(k); }); },
+      clear: () => { S.imgCache = {}; return run('readwrite', s => { s.clear(); }); }
+    };
+  })();
+
+  /* =========================================================
+   * 3. 유틸리티 · 강호력 1000년 엄격 연대기 엔진
+   * ========================================================= */
+  const $ = id => document.getElementById(id);
+  const uid = p => p + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const escRe = s => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pad = (n, l) => String(Math.max(0, Math.floor(Number(n) || 0))).padStart(l, '0');
+  const getSect = id => S.sects.find(s => s.id === id);
+  const getArt = id => S.arts.find(a => a.id === id);
+  const getFig = id => S.figures.find(f => f.id === id);
+  const getTier = id => SECT_TIERS.find(t => t.id === id) || SECT_TIERS[1];
+  const getRealm = id => ART_REALMS.find(r => r.id === id) || ART_REALMS[2];
+  const getRealmByName = nm => ART_REALMS.find(r => r.name === nm) || ART_REALMS[2];
+  const realmIdx = id => Math.max(0, ART_REALMS.findIndex(r => r.id === id || r.name === id));
+
+  function normDate(raw, fallbackY = 920) {
+    const s = String(raw || '').trim();
+    const m = s.match(/(\d{1,4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if (m) return `${pad(Math.max(1, Math.min(NOW_YEAR, +m[1])), 4)}-${pad(Math.max(1, Math.min(12, +m[2])), 2)}-${pad(Math.max(1, Math.min(28, +m[3])), 2)}`;
+    const yOnly = s.match(/(\d{2,4})/);
+    const y = yOnly ? Math.max(1, Math.min(NOW_YEAR, +yOnly[1])) : Math.max(1, Math.min(NOW_YEAR, fallbackY));
+    return `${pad(y, 4)}-05-15`;
+  }
+
+  function parseYMD(d) {
+    const [y, m, day] = normDate(d, 920).split('-').map(Number);
+    return { y, m, d: day, num: y + (m - 1) / 12 + (day - 1) / 365 };
+  }
+
+  const fmtDate = d => { const { y, m, d: day } = parseYMD(d); return `강호 ${y}년 ${m}월 ${day}일`; };
+
+  // 강호 1000년 기준 생몰·현임 직책 정합성 강제 보정
+  function sanitizeFigChronology(f, sectFoundedDate = null) {
+    const isIncumbent = INCUMBENT_RE.test(f.title || '');
+    const fY = sectFoundedDate ? parseYMD(sectFoundedDate).y : 1;
+    let b = parseYMD(f.birthDate || '0930-03-15');
+
+    if (isIncumbent) {
+      // 현임 직책은 반드시 강호 1000년 생존자여야 하며 현실적 연령(18~95세)이어야 함
+      if (b.y < NOW_YEAR - 98 || b.y > NOW_YEAR - 16) {
+        const safeBY = Math.max(fY - 5, NOW_YEAR - 48);
+        f.birthDate = `${pad(Math.min(NOW_YEAR - 18, Math.max(NOW_YEAR - 95, safeBY)), 4)}-${pad(b.m, 2)}-${pad(b.d, 2)}`;
+      } else {
+        f.birthDate = normDate(f.birthDate, NOW_YEAR - 46);
+      }
+      f.alive = true;
+      f.deathDate = '';
+      return f;
+    }
+
+    // 비현임 인물: 115세 초과는 생존 불가, 몰년은 출생+16년 이후 & 강호 1000년 이하
+    f.birthDate = normDate(f.birthDate, 920);
+    b = parseYMD(f.birthDate);
+    if (b.y < NOW_YEAR - 115) f.alive = false;
+    if (f.alive) {
+      f.deathDate = '';
+    } else {
+      const d = parseYMD(f.deathDate || `${Math.min(NOW_YEAR - 1, b.y + 68)}-08-10`);
+      const safeDY = Math.min(NOW_YEAR, Math.max(b.y + 18, d.y));
+      f.deathDate = `${pad(safeDY, 4)}-${pad(d.m, 2)}-${pad(d.d, 2)}`;
+    }
+    return f;
+  }
+
+  function figLifeSpan(f) {
+    const b = parseYMD(f.birthDate || '0920-03-15');
+    const alive = Boolean(f.alive);
+    const e = alive ? { y: NOW_YEAR, num: NOW_YEAR + 0.99 } : parseYMD(f.deathDate || `${Math.min(NOW_YEAR - 1, b.y + 68)}-08-10`);
+    const endY = Math.min(NOW_YEAR, Math.max(b.y + 16, e.y));
+    const endNum = Math.min(NOW_YEAR + 0.99, Math.max(b.num + 16, e.num));
+    return { birthY: b.y, activeStart: b.num + 12, activeStartY: b.y + 12, endY, endNum, age: Math.max(1, Math.min(130, endY - b.y)), alive };
+  }
+
+  const fmtLife = f => {
+    const sp = figLifeSpan(f);
+    return sp.alive ? `${fmtDate(f.birthDate)} ~ 생존 (현세 ${sp.age}세)` : `${fmtDate(f.birthDate)} ~ ${fmtDate(f.deathDate)} (향년 ${sp.age}세)`;
+  };
+
+  function compareFigLives(fA, fB) {
+    const a = figLifeSpan(fA), b = figLifeSpan(fB);
+    const s = Math.max(a.activeStart, b.activeStart), e = Math.min(a.endNum, b.endNum);
+    if (e - s >= 1) return { rel: 'same', startY: Math.round(s), endY: Math.round(e) };
+    return b.endNum < a.activeStart ? { rel: 'past' } : { rel: 'future' };
+  }
+
+  const canFigKnowSect = (fig, sect) => parseYMD(sect.foundedDate || sect.founded || '0700-01-01').num <= figLifeSpan(fig).endNum;
+  const canFigUseArt = (fig, art) => parseYMD(art.createdDate || '0950-01-01').num <= figLifeSpan(fig).endNum;
+  const dist2D = (a, b) => Math.hypot((a.x || 500) - (b.x || 500), (a.y || 350) - (b.y || 350));
+
+  function inferCoords(text) {
+    const t = String(text || '');
+    const hints = [
+      [/서역|신강|천산|사막/,155,225], [/곤륜|청해/,225,325], [/서장|설역/,195,465],
+      [/북해|빙원|극북/,565,105], [/요녕|만주|동북/,780,185], [/하북|북경|연경|태행/,645,240],
+      [/산동|태산|황해/,725,290], [/섬서|화산|종남|서안|장안/,460,325], [/감숙|공동/,365,285],
+      [/하남|낙양|숭산|개봉/,568,322], [/산서/,572,260], [/사천|성도|아미|청성|파촉/,385,442],
+      [/호북|무당|양양|형주/,532,412], [/호남|동정|형산/,578,482], [/강남|소주|항주|절강|강소|안휘|양주/,710,405],
+      [/복건|광동|남해|해남/,650,565], [/운남|남만|귀주|광서|점창/,375,575]
+    ];
+    for (const [re, x, y] of hints) {
+      if (re.test(t)) return { x: x + Math.round((Math.random() - .5) * 32), y: y + Math.round((Math.random() - .5) * 26) };
+    }
+    return { x: 460 + Math.round(Math.random() * 240), y: 260 + Math.round(Math.random() * 240) };
+  }
+
+  function nearbySects(x, y, excludeId, maxDist = 240) {
+    const pt = { x, y };
+    return [
+      ...S.sects.filter(s => s.id !== excludeId).map(s => ({ ...s, isUser: true, d: dist2D(pt, s) })),
+      ...DEFAULT_MAP_NODES.map(n => ({ ...n, isUser: false, foundedDate: n.founded, d: dist2D(pt, n) }))
+    ].filter(n => n.d <= maxDist).sort((a, b) => a.d - b.d).slice(0, 8);
+  }
+
+  /* =========================================================
+   * 4. 연대기(현세 1000년·현임) & 무공 소유권 규칙/점검
+   * ========================================================= */
+  const CHRONO_OWNERSHIP_RULE = [
+    '[절대 규칙 - 강호력 1000년 연대기 · 현임 직책 · 무공 소유권]',
+    '1. 현재 시점은 강호력 1000년이다. "현임(현 문주·현 가주·현 장문인·현 장로·현 방주 등)" 직책은 반드시 강호 1000년 현재 살아있는 인물(alive: true, deathDate: "", 생년 약 910~982년)만 가질 수 있다. 강호 1000년 이전에 사망한 고인에게 절대 "현임" 직책을 붙이거나 현재 활동 중인 것처럼 쓰지 마라.',
+    '2. 등록되지 않은 가상 무공 이름을 임의로 지어내어 본파·인물의 절학처럼 쓰지 마라. 구체적 무공명은 제공된 등록 무공 목록 내에서만 언급하라.',
+    '3. 타 문파 귀속 무공을 본 문파나 본인이 창시·소유했다고 절대 쓰지 마라. 언급 시 원류 문파에서 사사·전수·교류했거나 대결한 맥락만 허용한다.',
+    '4. [절대 금지] 목록의 사후 창파 미래 문파·미출생 미래 인물·사후 창안 후대 무공은 이름조차 언급하지 마라.',
+    '5. 이모티콘을 절대 쓰지 말고, 정통 무협 사서(史書)·비급(秘笈)의 깊고 세밀한 필치로 풍부하게 서술하라.'
+  ].join('\n');
+
+  function buildFigContext(fig) {
+    const mySect = getSect(fig.sectId);
+    const sp = figLifeSpan(fig);
+    const pt = mySect ? { x: mySect.x, y: mySect.y } : { x: 540, y: 360 };
+    const ownArts = [], otherArts = [], forbidArts = [];
+    for (const a of S.arts) {
+      if (!canFigUseArt(fig, a)) forbidArts.push(`${a.name}(${a.createdDate})`);
+      else if ((fig.sectId && a.sectId === fig.sectId) || a.creatorName === fig.name) ownArts.push(`${a.name}[${a.realm},${a.createdDate}]`);
+      else otherArts.push(`${a.name}[소속:${getSect(a.sectId)?.name || '방외'},${a.createdDate}]`);
+    }
+    const okSects = [], forbidSects = [];
+    for (const s of S.sects) {
+      if (canFigKnowSect(fig, s)) okSects.push(`${s.name}(${s.region},창파 ${s.foundedDate})`);
+      else forbidSects.push(`${s.name}(창파 ${s.foundedDate})`);
+    }
+    const nearClassic = nearbySects(pt.x, pt.y, fig.sectId, 230).filter(n => !n.isUser && canFigKnowSect(fig, n)).map(n => `${n.name}(${n.region})`);
+    const sameFigs = [], pastFigs = [], futureFigs = [];
+    for (const o of S.figures) {
+      if (o.id === fig.id) continue;
+      const cmp = compareFigLives(fig, o);
+      const tag = `${o.name}(${getSect(o.sectId)?.name || '방외'},${o.birthDate}~${o.alive ? '생존' : o.deathDate})`;
+      if (cmp.rel === 'same') sameFigs.push(`${tag}[동시대 ${cmp.startY}~${cmp.endY}년]`);
+      else if (cmp.rel === 'past') pastFigs.push(tag);
+      else futureFigs.push(tag);
+    }
+    return [
+      CHRONO_OWNERSHIP_RULE,
+      `[대상 인물] ${fig.name} | 직책:${fig.title} | 소속:${mySect ? mySect.name : '방외'} | 생몰:${fmtLife(fig)} (활동기 강호 ${sp.activeStartY}~${sp.endY}년)`,
+      `[본파/본인 귀속 무공] ${ownArts.join(', ') || '등록 무공 없음(가상 무공명 금지)'}`,
+      `[타파 생전 무공(교류·비무·사사로만)] ${otherArts.join(', ') || '없음'}`,
+      `[생전 존재 문파] ${[...okSects, ...nearClassic].join(', ') || '없음'}`,
+      `[동시대 교류 가능 인물] ${sameFigs.join(', ') || '없음'}`,
+      `[선대 고인(전설·사승으로만)] ${pastFigs.join(', ') || '없음'}`,
+      `[절대 금지 - 미래 문파] ${forbidSects.join(', ') || '없음'}`,
+      `[절대 금지 - 미래 인물] ${futureFigs.join(', ') || '없음'}`,
+      `[절대 금지 - 사후 무공] ${forbidArts.join(', ') || '없음'}`
+    ].join('\n');
+  }
+
+  function detectFigIssues(fig) {
+    const issues = [];
+    const sp = figLifeSpan(fig);
+    const blob = [fig.title, fig.bio, fig.martialSkill, fig.relations, fig.anecdote].filter(Boolean).join(' ');
+    if (!fig.alive && INCUMBENT_RE.test(blob)) {
+      issues.push(`강호 ${sp.endY}년에 이미 사망한 고인에게 '현임/당대' 직책 표기 모순`);
+    }
+    if (fig.alive && sp.birthY < NOW_YEAR - 110) {
+      issues.push(`출생(${sp.birthY}년) 대비 강호 1000년 생존 연령(${sp.age}세) 비현실적`);
+    }
+    for (const s of S.sects) {
+      if (!canFigKnowSect(fig, s) && s.name && blob.includes(s.name)) issues.push(`미래 문파 '${s.name}'(${s.foundedDate}) 언급`);
+    }
+    for (const o of S.figures) {
+      if (o.id !== fig.id && o.name && compareFigLives(fig, o).rel === 'future' && blob.includes(o.name)) issues.push(`미래 인물 '${o.name}'(${o.birthDate}) 언급`);
+    }
+    for (const a of S.arts) {
+      if (!a.name || !blob.includes(a.name)) continue;
+      if (!canFigUseArt(fig, a)) issues.push(`사후 창안 무공 '${a.name}'(${a.createdDate}) 언급`);
+      else if (a.sectId && a.sectId !== fig.sectId && a.creatorName !== fig.name && new RegExp(escRe(a.name) + '.{0,18}(창시|창안|본파|절학으로|비전으로)').test(blob)) {
+        issues.push(`타 문파(${getSect(a.sectId)?.name || '타파'}) 무공 '${a.name}' 소유권 오기`);
+      }
+    }
+    return issues;
+  }
+
+  function detectSectIssues(sect) {
+    const issues = [];
+    const blob = [sect.overview, sect.history, sect.structure, sect.martialStyle, sect.relations].filter(Boolean).join(' ');
+    for (const a of S.arts) {
+      if (a.name && a.sectId && a.sectId !== sect.id && blob.includes(a.name) && new RegExp(escRe(a.name) + '.{0,20}(창시|창안|대표 무공|진파|본파|비전|전승)').test(blob)) {
+        issues.push(`타 문파(${getSect(a.sectId)?.name || '타파'}) 무공 '${a.name}' 본파 소유 오기`);
+      }
+    }
+    const deadIncumbent = S.figures.filter(f => f.sectId === sect.id && !f.alive && INCUMBENT_RE.test(f.title || ''));
+    if (deadIncumbent.length) issues.push(`사망 인물(${deadIncumbent.map(f => f.name).join(', ')})이 현임 직책으로 기록됨`);
+    return issues;
+  }
+
+  /* =========================================================
+   * 5. 저장 · 알림 · 모달 헬퍼
+   * ========================================================= */
+  const migrateModelId = (m, isImg) => {
+    const v = String(m || '').trim();
+    if (isImg) return (!v || /^gemini-2\.0-flash-exp-image|^imagen-/i.test(v)) ? 'gemini-3.1-flash-image' : v;
+    if (!v || /^gemini-(1\.5|2\.0|2\.5)-flash/i.test(v)) return 'gemini-3.5-flash-lite';
+    if (/^gemini-(1\.5|2\.5)-pro/i.test(v)) return 'gemini-3.8-flash';
+    return v;
+  };
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        apiKey: S.apiKey, textModel: S.textModel, imgModel: S.imgModel,
+        autoEmblem: S.autoEmblem, doubleAudit: S.doubleAudit, costKrw: S.costKrw,
+        sects: S.sects, arts: S.arts, figures: S.figures, myKeywords: S.myKeywords, useAiMapBg: S.useAiMapBg
+      }));
+    } catch (e) { console.error('saveState', e); }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      S.apiKey = d.apiKey || '';
+      S.textModel = migrateModelId(d.textModel, false);
+      S.imgModel = migrateModelId(d.imgModel, true);
+      S.autoEmblem = d.autoEmblem !== false;
+      S.doubleAudit = d.doubleAudit !== false;
+      S.costKrw = Number(d.costKrw) || 0;
+      S.useAiMapBg = d.useAiMapBg !== false;
+      // 기존 customWords가 있으면 myKeywords로 가볍게 승계
+      const migratedKw = Array.isArray(d.customWords) ? d.customWords.map(w => w?.name).filter(Boolean) : [];
+      S.myKeywords = [...new Set([...(Array.isArray(d.myKeywords) ? d.myKeywords : []), ...migratedKw])].slice(0, 60);
+      S.sects = (Array.isArray(d.sects) ? d.sects : []).map(s => ({
+        ...s, foundedDate: normDate(s.foundedDate, 900), tierId: s.tierId || 't2', faction: s.faction || '정파', x: Number(s.x) || 520, y: Number(s.y) || 360
+      }));
+      S.arts = (Array.isArray(d.arts) ? d.arts : []).map(a => ({
+        ...a, createdDate: normDate(a.createdDate, 950), realmId: a.realmId || getRealmByName(a.realm).id, realm: a.realm || getRealm(a.realmId).name
+      }));
+      S.figures = (Array.isArray(d.figures) ? d.figures : []).map(f => ({
+        ...f, birthDate: normDate(f.birthDate, 930), deathDate: f.alive ? '' : normDate(f.deathDate, 985), alive: Boolean(f.alive)
+      }));
+    } catch (e) { console.error('loadState', e); }
+  }
+
+  function toast(msg, type = '') {
+    const box = $('toastBox'); if (!box) return;
+    const el = document.createElement('div');
+    el.className = 'toast ' + type; el.textContent = msg; box.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 320); }, 2800);
+  }
+  function showLoading(t, sub) { $('loadingTitle').textContent = t || '집필 중...'; $('loadingSub').textContent = sub || ''; $('loadingLog').textContent = ''; $('loadingLog').classList.add('hidden'); $('loadingOverlay').classList.remove('hidden'); }
+  function updateLoadingLog(txt) { const el = $('loadingLog'); if (!el) return; el.classList.remove('hidden'); el.textContent = txt.slice(-260); el.scrollTop = el.scrollHeight; }
+  function hideLoading() { $('loadingOverlay').classList.add('hidden'); }
+  function askConfirm(title, msg) {
+    return new Promise(res => {
+      $('confirmTitle').textContent = title; $('confirmMsg').textContent = msg; $('modalConfirm').classList.remove('hidden');
+      const done = v => { $('modalConfirm').classList.add('hidden'); $('btnConfirmYes').onclick = $('btnConfirmNo').onclick = null; res(v); };
+      $('btnConfirmYes').onclick = () => done(true); $('btnConfirmNo').onclick = () => done(false);
+    });
+  }
+  function openLightbox(t, url, fn) {
+    if (!url) return;
+    $('lbTitle').textContent = t || '화폭 감상'; $('lbImg').src = url;
+    $('btnLbDownload').href = url; $('btnLbDownload').download = fn || 'murim-artwork.png';
+    $('modalLightbox').classList.remove('hidden');
+  }
+
+  /* =========================================================
+   * 6. Gemini 텍스트(SSE) & 이미지 생성 엔진
+   * ========================================================= */
+  function extractJson(txt) {
+    const s = String(txt || '').trim();
+    try { return JSON.parse(s); } catch (_) {}
+    const fence = String.fromCharCode(96).repeat(3);
+    const f1 = s.indexOf(fence);
+    if (f1 >= 0) {
+      const nl = s.indexOf('\n', f1), f2 = s.indexOf(fence, nl > f1 ? nl : f1 + 3);
+      if (f2 > f1) try { return JSON.parse(s.slice(nl > f1 ? nl + 1 : f1 + 3, f2).trim()); } catch (_) {}
+    }
+    const i = s.indexOf('{'), j = s.lastIndexOf('}');
+    if (i >= 0 && j > i) return JSON.parse(s.slice(i, j + 1));
+    throw new Error('AI 응답에서 유효한 JSON을 해석하지 못했습니다.');
+  }
+
+  function trackCost(inC, outC, isImg = false) {
+    if (isImg) {
+      const m = S.imgModel || '';
+      S.costKrw += (/pro-image/i.test(m) ? 0.134 : /lite-image/i.test(m) ? 0.034 : 0.067) * 1450;
+    } else {
+      const m = S.textModel || '';
+      let ir = 0.30, or = 2.50;
+      if (/carbon/i.test(m)) { ir = 4; or = 20; }
+      else if (/neon/i.test(m)) { ir = 3; or = 15; }
+      else if (/hydrogen/i.test(m)) { ir = 1.5; or = 7.5; }
+      else if (/pro/i.test(m)) { ir = 1.25; or = 10; }
+      else if (/3\.8-flash/i.test(m)) { ir = 0.5; or = 3; }
+      S.costKrw += (((inC / 3.2) / 1e6) * ir + ((outC / 3.0) / 1e6) * or) * 1450;
+    }
+    saveState(); updateHeader();
+  }
+
+  function requireApiKey() {
+    if (S.apiKey) return true;
+    toast('우측 상단 [API 설정]에서 Gemini API 키를 입력해 주십시오.', 'err');
+    openSettingsModal();
+    return false;
+  }
+
+  async function callGeminiText(userPrompt, sysPrompt) {
+    if (!requireApiKey()) throw new Error('API 키가 필요합니다.');
+    const model = migrateModelId(S.textModel, false);
+    const generationConfig = { responseMimeType: 'application/json' };
+    if (!/3\.5-flash-lite/i.test(model)) generationConfig.temperature = 0.82;
+    const body = {
+      systemInstruction: { parts: [{ text: sysPrompt + '\n반드시 순수 JSON 객체 하나만 출력하라. 설명 문구나 마크다운을 붙이지 마라.' }] },
+      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      generationConfig
+    };
+
+    const sseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(S.apiKey)}`;
+    let acc = '';
+    try {
+      const res = await fetch(sseUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
+      if (res.body?.getReader) {
+        const reader = res.body.getReader(), dec = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split('\n'); buf = lines.pop() || '';
+          for (const line of lines) {
+            const t = line.trim();
+            if (!t.startsWith('data:')) continue;
+            const p = t.slice(5).trim();
+            if (!p || p === '[DONE]') continue;
+            try {
+              const part = JSON.parse(p).candidates?.[0]?.content?.parts?.[0]?.text || '';
+              if (part) { acc += part; updateLoadingLog(acc); }
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(S.apiKey)}`;
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(`API 오류 (${res.status} · ${model}): ${(await res.text()).slice(0, 180)}`);
+      acc = (await res.json()).candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+    if (!acc.trim()) throw new Error('AI가 빈 응답을 반환했습니다.');
+    trackCost(userPrompt.length + sysPrompt.length, acc.length, false);
+    return extractJson(acc);
+  }
+
+  async function callGeminiImage(prompt, aspectRatio = '1:1') {
+    if (!requireApiKey()) throw new Error('API 키가 필요합니다.');
+    const model = S.imgModel || 'gemini-3.1-flash-image';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(S.apiKey)}`;
+    let lastErr;
+    for (let i = 0; i < 3; i++) {
+      try {
+        const generationConfig = { responseModalities: ['IMAGE', 'TEXT'] };
+        if (i === 0) generationConfig.imageConfig = { aspectRatio };
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig }) });
+        if (!res.ok) throw new Error(`이미지 API (${res.status}): ${(await res.text()).slice(0, 160)}`);
+        for (const p of ((await res.json()).candidates?.[0]?.content?.parts || [])) {
+          const inl = p.inlineData || p.inline_data;
+          if (inl?.data) { trackCost(prompt.length, 0, true); return `data:${inl.mimeType || inl.mime_type || 'image/png'};base64,${inl.data}`; }
+        }
+        throw new Error('응답에 이미지가 포함되지 않았습니다.');
+      } catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 800 * Math.pow(2, i))); }
+    }
+    throw lastErr;
+  }
+
+  /* =========================================================
+   * 7. 직접 입력 영감 태그 컴포넌트 (기존 내장 단어 완전 폐기)
+   * ========================================================= */
+  const KW_CFG = {
+    sect: { get: () => S.sectKw, max: 5, ph: '예: 적월, 태행산, 붉은 안개 (Enter 또는 쉼표로 추가)' },
+    art: { get: () => S.artKw, max: 5, ph: '예: 만년설, 발도, 무심 (Enter 또는 쉼표로 추가)' },
+    evolve: { get: () => S.evoKw, max: 3, ph: '예: 뇌전, 허공 (선택 · Enter 또는 쉼표로 추가)' }
+  };
+
+  function addKeywords(target, rawStr) {
+    const cfg = KW_CFG[target], arr = cfg.get();
+    const parts = String(rawStr || '').split(/[,，\n]/).map(x => x.trim()).filter(Boolean);
+    for (const w of parts) {
+      if (arr.includes(w)) continue;
+      if (arr.length >= cfg.max) { toast(`단어는 최대 ${cfg.max}개까지 입력할 수 있습니다.`); break; }
+      arr.push(w);
+      if (!S.myKeywords.includes(w)) { S.myKeywords.unshift(w); if (S.myKeywords.length > 60) S.myKeywords.pop(); }
+    }
+    saveState();
+    renderAllKwInputs();
+  }
+
+  function renderKwInput(target) {
+    const host = $('kw-' + target); if (!host) return;
+    const cfg = KW_CFG[target], arr = cfg.get();
+    host.innerHTML = `
+      <div class="kw-box">
+        <div class="kw-input-row">
+          <input class="inp kw-inp" placeholder="${esc(cfg.ph)}" style="padding:7px 10px;">
+          <button class="btn btn-gold btn-sm kw-add" type="button" style="flex-shrink:0;">추가</button>
+        </div>
+        <div class="kw-tags">
+          ${arr.length
+            ? arr.map((w, i) => `<span class="kw-tag">${esc(w)}<button type="button" data-rm="${i}" title="제거">×</button></span>`).join('')
+            : `<span style="font-size:12px;color:var(--muted);">직접 단어를 입력해 올려 주십시오. (${arr.length}/${cfg.max})</span>`}
+        </div>
+        ${S.myKeywords.length ? `
+          <div class="kw-saved">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:5px;">내가 쓴 단어 서랍 (눌러서 바로 투입)</div>
+            <div class="chips">
+              ${S.myKeywords.map(w => `<span class="kw-saved-chip" data-pick="${esc(w)}">${esc(w)}<span class="x" data-del="${esc(w)}" title="서랍에서 삭제">×</span></span>`).join('')}
+            </div>
+          </div>` : ''}
+      </div>
+    `;
+    const inp = host.querySelector('.kw-inp');
+    const commit = () => { if (!inp.value.trim()) return; addKeywords(target, inp.value); inp.value = ''; };
+    host.querySelector('.kw-add').onclick = commit;
+    inp.onkeydown = e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commit(); } };
+    host.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { arr.splice(+b.dataset.rm, 1); renderKwInput(target); }; });
+    host.querySelectorAll('[data-pick]').forEach(el => {
+      el.onclick = e => {
+        const del = e.target.closest('[data-del]');
+        if (del) { e.stopPropagation(); S.myKeywords = S.myKeywords.filter(x => x !== del.dataset.del); saveState(); renderAllKwInputs(); return; }
+        addKeywords(target, el.dataset.pick);
+      };
+    });
+  }
+  const renderAllKwInputs = () => ['sect', 'art', 'evolve'].forEach(renderKwInput);
+
+  /* =========================================================
+   * 8. 강호 여지도 (수묵 채색 SVG + AI 화폭 전환)
+   * ========================================================= */
+  function buildMapBackdrop() {
+    if (S.mapBgUrl && S.useAiMapBg) {
+      return `<image href="${S.mapBgUrl}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/><rect x="0" y="0" width="1000" height="700" fill="rgba(12,9,6,.22)"/><rect x="14" y="14" width="972" height="672" fill="none" stroke="#c8a45c" stroke-width="1.5" opacity=".7"/>`;
+    }
+    return `
+      <defs>
+        <radialGradient id="gP" cx="48%" cy="46%" r="65%"><stop offset="0%" stop-color="#2b2117"/><stop offset="65%" stop-color="#1c150f"/><stop offset="100%" stop-color="#120d09"/></radialGradient>
+        <linearGradient id="gS" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#152026"/><stop offset="100%" stop-color="#0d151a"/></linearGradient>
+        <radialGradient id="gD" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#5c462b" stop-opacity=".34"/><stop offset="100%" stop-color="#5c462b" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gN" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#9cb4c2" stop-opacity=".22"/><stop offset="100%" stop-color="#9cb4c2" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gJ" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2e4d37" stop-opacity=".34"/><stop offset="100%" stop-color="#2e4d37" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="1000" height="700" fill="url(#gP)"/>
+      <path d="M 800,190 Q 860,245 818,320 Q 855,390 805,470 Q 750,555 660,615 L 555,668 L 520,700 L 1000,700 L 1000,140 Z" fill="url(#gS)" opacity=".88"/>
+      <ellipse cx="185" cy="240" rx="165" ry="110" fill="url(#gD)"/><ellipse cx="560" cy="78" rx="220" ry="70" fill="url(#gN)"/><ellipse cx="180" cy="465" rx="135" ry="95" fill="url(#gN)"/><ellipse cx="420" cy="590" rx="165" ry="85" fill="url(#gJ)"/>
+      <g stroke="#39525e" fill="none" opacity=".45"><path d="M 855,310 q 12,-7 24,0 q 12,-7 24,0 q 12,-7 24,0"/><path d="M 835,445 q 12,-7 24,0 q 12,-7 24,0 q 12,-7 24,0"/><path d="M 760,575 q 12,-7 24,0 q 12,-7 24,0 q 12,-7 24,0"/></g>
+      <path d="M 305,235 Q 430,210 545,200 Q 655,192 770,188" fill="none" stroke="#8a7452" stroke-width="2.2" stroke-dasharray="6 4" opacity=".65"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M 245,305 Q 345,285 415,245 Q 485,205 530,275 Q 575,310 660,295 Q 740,282 792,262" stroke="#547a8c" stroke-width="3.2" opacity=".72"/>
+        <path d="M 380,315 Q 455,328 532,300" stroke="#486a7a" stroke-width="1.8" opacity=".6"/>
+        <path d="M 220,425 Q 325,452 408,452 Q 498,448 582,455 Q 672,425 798,388" stroke="#4f8299" stroke-width="4.2" opacity=".78"/>
+        <path d="M 468,572 Q 565,578 655,585" stroke="#477387" stroke-width="2.1" opacity=".62"/>
+      </g>
+      <ellipse cx="584" cy="466" rx="22" ry="13" fill="#2c4d5e" stroke="#6293ab" opacity=".82"/><ellipse cx="668" cy="448" rx="16" ry="12" fill="#2c4d5e" stroke="#6293ab" opacity=".78"/>
+      <g fill="#261d15" stroke="#6b563e" stroke-width="1.2" opacity=".86">
+        <path d="M 75,205 L 112,162 L 145,192 L 182,155 L 222,202 Z"/><path d="M 140,335 L 185,282 L 225,318 L 268,288 L 308,335 Z"/>
+        <path d="M 420,335 L 452,288 L 478,325 L 502,296 L 525,335 Z"/><path d="M 540,322 L 565,286 L 592,322 Z"/>
+        <path d="M 490,415 L 520,375 L 550,415 Z"/><path d="M 350,475 L 382,432 L 412,475 Z"/><path d="M 688,295 L 716,258 L 744,295 Z"/>
+        <path d="M 485,105 L 528,62 L 562,92 L 605,58 L 642,105 Z" fill="#242c30" stroke="#78929e"/>
+      </g>
+      <g fill="#b89d6d" opacity=".34" font-family="Batang,serif" font-weight="700" text-anchor="middle">
+        <text x="165" y="255" font-size="22">西 域</text><text x="560" y="132" font-size="20">北 海</text><text x="580" y="362" font-size="28">中 原</text>
+        <text x="385" y="498" font-size="20">巴 蜀</text><text x="720" y="438" font-size="20">江 南</text><text x="415" y="625" font-size="20">南 蠻</text>
+        <text x="885" y="405" font-size="22" fill="#6f9bb0">東 海</text>
+      </g>
+      <rect x="16" y="16" width="968" height="668" fill="none" stroke="#856b43" stroke-width="1.3" opacity=".55"/>
+      <g transform="translate(38,38)"><rect width="38" height="148" rx="4" fill="rgba(18,13,9,.82)" stroke="#b38f52" stroke-width="1.2"/>
+        <text x="19" y="27" text-anchor="middle" fill="#e8ca89" font-size="16" font-weight="800">大</text><text x="19" y="51" text-anchor="middle" fill="#e8ca89" font-size="16" font-weight="800">江</text>
+        <text x="19" y="75" text-anchor="middle" fill="#e8ca89" font-size="16" font-weight="800">湖</text><text x="19" y="99" text-anchor="middle" fill="#e8ca89" font-size="16" font-weight="800">輿</text>
+        <text x="19" y="123" text-anchor="middle" fill="#e8ca89" font-size="16" font-weight="800">地</text><text x="19" y="142" text-anchor="middle" fill="#c95042" font-size="11" font-weight="800">圖</text>
+      </g>
+      <g transform="translate(925,625)" opacity=".72"><circle r="30" fill="rgba(16,12,9,.75)" stroke="#b38f52" stroke-width="1.2"/>
+        <path d="M0,-24 L5,0 L0,24 L-5,0 Z" fill="#d4af68"/><path d="M-24,0 L0,-5 L24,0 L0,5 Z" fill="#7c633b"/>
+        <text y="-34" text-anchor="middle" fill="#e8ca89" font-size="11" font-weight="700">北</text><text y="43" text-anchor="middle" fill="#b39a72" font-size="10">南</text>
+        <text x="38" y="4" text-anchor="middle" fill="#b39a72" font-size="10">東</text><text x="-38" y="4" text-anchor="middle" fill="#b39a72" font-size="10">西</text>
+      </g>`;
+  }
+
+  const getAllMapNodes = () => [
+    ...DEFAULT_MAP_NODES,
+    ...S.sects.map(s => ({ id: 'u_' + s.id, sectId: s.id, name: s.name, cat: 'user', region: s.region || '중원', founded: s.foundedDate, x: s.x, y: s.y, desc: s.overview || '', tierName: getTier(s.tierId).name, faction: s.faction }))
+  ];
+
+  function renderMap() {
+    const cats = [['all','전체'],['user',`창설 문파 (${S.sects.length})`],['nine','구파일방'],['five','오대세가'],['outer','세외오궁'],['evil','마교·사파']];
+    $('mapFilters').innerHTML = cats.map(([id, lb]) => `<button class="chip ${S.mapFilter === id ? 'active' : ''}" data-mf="${id}" type="button">${esc(lb)}</button>`).join('');
+    $('mapFilters').querySelectorAll('[data-mf]').forEach(b => { b.onclick = () => { S.mapFilter = b.dataset.mf; renderMap(); }; });
+
+    const allNodes = getAllMapNodes();
+    $('mapNodeCnt').textContent = allNodes.length;
+    const shown = S.mapFilter === 'all' ? allNodes : allNodes.filter(n => n.cat === S.mapFilter);
+
+    const hasBg = Boolean(S.mapBgUrl);
+    $('btnToggleMapBg').classList.toggle('hidden', !hasBg);
+    $('btnClearMapBg').classList.toggle('hidden', !hasBg);
+    if (hasBg) $('btnToggleMapBg').textContent = S.useAiMapBg ? '기본 벡터 지도 보기' : 'AI 수묵 화폭 보기';
+
+    const nodesSvg = shown.map(n => {
+      const st = CAT_STYLE[n.cat] || CAT_STYLE.nine, sel = S.mapSelId === n.id;
+      const shape = n.cat === 'user'
+        ? `<polygon points="0,-12 10,0 0,12 -10,0" fill="${st.bg}" stroke="${st.c}" stroke-width="2.2"/><circle r="3.2" fill="${st.c}"/>`
+        : `<circle r="7.5" fill="${st.bg}" stroke="${st.c}" stroke-width="1.8"/><circle r="2.5" fill="${st.c}"/>`;
+      return `<g class="mnode" data-id="${esc(n.id)}" transform="translate(${n.x},${n.y})">${sel ? `<circle r="17" fill="none" stroke="${st.c}" stroke-width="1.8" stroke-dasharray="4 3"/>` : ''}${shape}<text y="${n.cat === 'user' ? 24 : 20}" text-anchor="middle" fill="${n.cat === 'user' ? '#f6e2a1' : '#ece3d4'}" font-size="${n.cat === 'user' ? 12.5 : 11}" font-weight="${n.cat === 'user' ? 800 : 700}" font-family="Batang,serif" paint-order="stroke" stroke="#0d0a07" stroke-width="3.4">${esc(n.name)}</text></g>`;
+    }).join('');
+
+    $('mapSvgHost').innerHTML = `<svg id="mapSvg" class="map-svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet"><g id="mapViewport" transform="translate(${S.mapTx},${S.mapTy}) scale(${S.mapScale})">${buildMapBackdrop()}${nodesSvg}</g></svg>`;
+
+    const node = allNodes.find(n => n.id === S.mapSelId);
+    const el = $('mapDetail');
+    if (!node) { el.innerHTML = `<span style="color:var(--muted);font-size:12px;">지도 위의 거점을 누르면 상세 정보와 창설 문파 바로가기가 표시됩니다.</span>`; return; }
+    const st = CAT_STYLE[node.cat] || CAT_STYLE.nine;
+    el.innerHTML = `
+      <div class="row-between" style="margin-bottom:6px;">
+        <div class="row"><strong style="font-size:15px;color:var(--gold2);">${esc(node.name)}</strong><span class="tag tag-gold">${esc(st.label)}</span>${node.tierName ? `<span class="tag">${esc(node.tierName)}</span>` : ''}${node.faction ? `<span class="tag">${esc(node.faction)}</span>` : ''}</div>
+        <span style="font-size:11px;color:var(--muted);">${esc(node.region)} · ${fmtDate(node.founded)}</span>
+      </div>
+      <p class="doc-p" style="font-size:12.5px;color:#d6cab7;">${esc(node.desc)}</p>
+      ${node.sectId ? `<div class="row" style="margin-top:9px;"><button class="btn btn-gold btn-xs" id="btnMapOpenSect" type="button">문파록 열기</button><button class="btn btn-xs" id="btnMapMoveSect" type="button">거점 위치 옮기기</button></div>` : ''}`;
+    if (node.sectId) {
+      $('btnMapOpenSect').onclick = () => openSectModal(node.sectId);
+      $('btnMapMoveSect').onclick = () => startRelocateSect(node.sectId);
+    }
+  }
+
+  function startRelocateSect(sectId) {
+    const s = getSect(sectId); if (!s) return;
+    S.mapRelocateSectId = sectId; switchTab('map');
+    $('mapRelocateTxt').textContent = `[${s.name}]의 새 거점 위치를 지도에서 누르십시오.`;
+    $('mapRelocateBar').classList.remove('hidden');
+  }
+
+  function bindMapInteractions() {
+    const wrap = $('mapWrap'); if (!wrap) return;
+    let drag = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    const toMap = (cx, cy) => {
+      const r = ($('mapSvg') || wrap).getBoundingClientRect();
+      return {
+        x: Math.round(Math.max(40, Math.min(960, (((cx - r.left) / (r.width || 1)) * 1000 - S.mapTx) / S.mapScale))),
+        y: Math.round(Math.max(40, Math.min(660, (((cy - r.top) / (r.height || 1)) * 700 - S.mapTy) / S.mapScale)))
+      };
+    };
+    wrap.addEventListener('pointerdown', e => {
+      if (e.target.closest('.map-ctrls,.map-relocate-bar')) return;
+      drag = true; moved = false; sx = e.clientX; sy = e.clientY; ox = S.mapTx; oy = S.mapTy;
+      try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    wrap.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.hypot(dx, dy) > 5) moved = true;
+      if (!moved) return;
+      const r = wrap.getBoundingClientRect();
+      S.mapTx = ox + (dx / (r.width || 1)) * 1000; S.mapTy = oy + (dy / (r.height || 1)) * 700;
+      const vp = $('mapViewport'); if (vp) vp.setAttribute('transform', `translate(${S.mapTx},${S.mapTy}) scale(${S.mapScale})`);
+    });
+    wrap.addEventListener('pointerup', e => {
+      if (!drag) return; drag = false; if (moved) return;
+      if (S.mapRelocateSectId) {
+        const s = getSect(S.mapRelocateSectId);
+        if (s) {
+          const pt = toMap(e.clientX, e.clientY); s.x = pt.x; s.y = pt.y;
+          S.mapRelocateSectId = null; $('mapRelocateBar').classList.add('hidden');
+          saveState(); renderMap(); toast(`[${s.name}] 거점 좌표를 옮겼습니다.`, 'ok');
+        }
+        return;
+      }
+      const nd = e.target.closest('.mnode');
+      if (nd) { S.mapSelId = nd.getAttribute('data-id'); renderMap(); }
+    });
+    wrap.addEventListener('wheel', e => { e.preventDefault(); S.mapScale = Math.max(.75, Math.min(3.2, S.mapScale * (e.deltaY < 0 ? 1.15 : .87))); renderMap(); }, { passive: false });
+    $('btnZoomIn').onclick = () => { S.mapScale = Math.min(3.2, S.mapScale * 1.2); renderMap(); };
+    $('btnZoomOut').onclick = () => { S.mapScale = Math.max(.75, S.mapScale * .84); renderMap(); };
+    $('btnZoomReset').onclick = () => { S.mapScale = 1; S.mapTx = S.mapTy = 0; renderMap(); };
+    $('btnCancelRelocate').onclick = () => { S.mapRelocateSectId = null; $('mapRelocateBar').classList.add('hidden'); };
+
+    $('btnGenMapBg').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('AI 수묵 강호 여지도 화폭 제작 중...', `${S.imgModel} 모델이 중원·세외 고지도를 그리고 있습니다.`);
+      try {
+        const url = await callGeminiImage(
+          'Traditional East Asian antique Chinese ink-wash and mineral-pigment cartography map of ancient Jianghu (China Wuxia world), bird-eye historical scroll map. Desert and snowy Tianshan/Kunlun mountains on the far west, snowy northern steppe at top, central mountain peaks (Huashan, Songshan, Wudang, Taishan), winding Yellow River and Yangtze River with Dongting Lake in center, lush southern jungles at bottom-left, deep ink-blue Eastern Sea coastline on right. Aged dark parchment texture, gold leaf accents. STRICTLY NO TEXT, NO LETTERS, NO CHINESE CHARACTERS, NO LABELS, NO MARKERS.',
+          '16:9'
+        );
+        await ImgDB.set('map_bg', url); S.mapBgUrl = url; S.useAiMapBg = true; saveState(); renderMap();
+        toast('AI 수묵 강호 여지도 화폭을 적용했습니다.', 'ok');
+      } catch (e) { toast('여지도 생성 실패: ' + e.message, 'err'); }
+      finally { hideLoading(); }
+    };
+    $('btnToggleMapBg').onclick = () => { S.useAiMapBg = !S.useAiMapBg; saveState(); renderMap(); };
+    $('btnClearMapBg').onclick = async () => {
+      if (!(await askConfirm('여지도 화폭 제거', '저장된 AI 여지도 화폭을 지우고 기본 지도로 되돌리시겠습니까?'))) return;
+      await ImgDB.del('map_bg'); S.mapBgUrl = ''; saveState(); renderMap(); toast('여지도 화폭을 제거했습니다.');
+    };
+    $('btnUploadMapBg').onclick = () => $('inpMapBgFile').click();
+    $('inpMapBgFile').onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => { await ImgDB.set('map_bg', r.result); S.mapBgUrl = r.result; S.useAiMapBg = true; saveState(); renderMap(); toast('지도 이미지를 불러왔습니다.', 'ok'); };
+      r.readAsDataURL(f); e.target.value = '';
+    };
+  }
+
+  /* =========================================================
+   * 9. AI 화폭 생성 (문파 문양 & 인물 초상화)
+   * ========================================================= */
+  async function generateSectEmblem(sect, silent = false) {
+    if (!S.apiKey) { if (!silent) requireApiKey(); return null; }
+    const kws = (sect.keywords || []).join(', ');
+    const url = await callGeminiImage(
+      `Traditional East Asian Wuxia martial arts sect emblem crest, circular imperial seal medallion centered on dark obsidian aged ink-paper. Faction: ${sect.faction}, motifs: ${kws || sect.name}, style: ${(sect.martialStyle || sect.overview || '').slice(0, 140)}, region: ${sect.region || 'Central Plains'}. Fine gold leaf filigree, cinnabar vermilion accents, traditional Chinese ink wash brushwork. STRICTLY NO TEXT, NO LETTERS, NO CHINESE CHARACTERS, NO WATERMARK.`,
+      '1:1'
+    );
+    await ImgDB.set('sect_' + sect.id, url);
+    return url;
+  }
+
+  async function generateFigPortrait(fig) {
+    const sect = getSect(fig.sectId), sp = figLifeSpan(fig);
+    const url = await callGeminiImage(
+      `Traditional East Asian Wuxia ink-wash and mineral-color character portrait on aged dark silk scroll. Role: ${fig.title || 'martial artist'}, sect: ${sect ? sect.faction + ' ' + sect.name : 'wandering'}, realm: ${fig.realm || '절정'}, age around ${Math.min(85, Math.max(20, sp.age))}. Appearance & aura: ${(fig.bio || '').slice(0, 180)}. Ancient Chinese martial robes, ink mist, warm rim light, dignified heroic brushwork. STRICTLY NO TEXT, NO LETTERS, NO CHINESE CHARACTERS, NO SEALS.`,
+      '3:4'
+    );
+    await ImgDB.set('fig_' + fig.id, url);
+    return url;
+  }
+
+  async function preloadSavedImages() {
+    const bg = await ImgDB.get('map_bg');
+    if (bg) { S.mapBgUrl = bg; renderMap(); }
+    let dirty = false;
+    for (const s of S.sects) { const u = await ImgDB.get('sect_' + s.id); if (u) { S.imgCache['sect_' + s.id] = u; dirty = true; } }
+    for (const f of S.figures) { const u = await ImgDB.get('fig_' + f.id); if (u) { S.imgCache['fig_' + f.id] = u; dirty = true; } }
+    if (dirty) { renderSectsList(); renderFigsList(); }
+  }
+
+  /* =========================================================
+   * 10. 제단 UI 렌더링
+   * ========================================================= */
+  function renderSectTab() {
+    $('sectTierChips').innerHTML = SECT_TIERS.map(t => `<button class="chip ${S.sectTierId === t.id ? 'active' : ''}" data-tid="${t.id}" type="button">${esc(t.name)}</button>`).join('');
+    $('sectTierChips').querySelectorAll('[data-tid]').forEach(b => { b.onclick = () => { S.sectTierId = b.dataset.tid; renderSectTab(); }; });
+    const cur = getTier(S.sectTierId);
+    $('sectTierDesc').innerHTML = `<strong style="color:var(--gold2);">${esc(cur.name)} (${esc(cur.hanja)})</strong> — ${esc(cur.desc)}`;
+    $('sectFactionChips').innerHTML = FACTIONS.map(f => `<button class="chip ${S.sectFaction === f ? 'active' : ''}" data-fac="${f}" type="button">${esc(f)}</button>`).join('');
+    $('sectFactionChips').querySelectorAll('[data-fac]').forEach(b => { b.onclick = () => { S.sectFaction = b.dataset.fac; renderSectTab(); }; });
+  }
+
+  function renderArtTab() {
+    $('artRealmChips').innerHTML = ART_REALMS.map(r => `<button class="chip ${S.artRealmId === r.id ? 'active' : ''}" data-rid="${r.id}" type="button">${esc(r.name)}</button>`).join('');
+    $('artRealmChips').querySelectorAll('[data-rid]').forEach(b => { b.onclick = () => { S.artRealmId = b.dataset.rid; renderArtTab(); }; });
+    const cur = getRealm(S.artRealmId);
+    $('artRealmDesc').innerHTML = `<strong style="color:var(--gold2);">${esc(cur.name)} (${esc(cur.hanja)})</strong> — ${esc(cur.desc)}`;
+
+    const ss = $('selArtSect'), prevS = ss.value;
+    ss.innerHTML = `<option value="">방외 · 무소속</option>` + S.sects.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.faction)})</option>`).join('');
+    if (prevS) ss.value = prevS;
+
+    const sc = $('selArtCreator'), prevC = sc.value;
+    sc.innerHTML = `<option value="">새 창시자 자동 등재</option>` + S.figures.map(f => `<option value="${esc(f.id)}">${esc(f.name)} (${getSect(f.sectId)?.name || '방외'} · ${f.birthDate.slice(0, 4)}~${f.alive ? '생존' : f.deathDate.slice(0, 4)})</option>`).join('');
+    if (prevC) sc.value = prevC;
+  }
+
+  function renderEvolveTab() {
+    const sb = $('selEvoBase');
+    if (!S.arts.length) {
+      sb.innerHTML = `<option value="">먼저 [창안] 탭에서 무공을 창안해 주십시오.</option>`;
+      $('evoBasePreview').classList.add('hidden'); $('evoRealmChips').innerHTML = ''; $('btnRunEvolve').disabled = true; return;
+    }
+    $('btnRunEvolve').disabled = false;
+    sb.innerHTML = S.arts.map(a => `<option value="${esc(a.id)}">[${esc(a.realm)}] ${esc(a.name)} (${getSect(a.sectId)?.name || '방외'} · ${a.createdDate.slice(0, 4)}년)</option>`).join('');
+    if (!S.evoBaseId || !getArt(S.evoBaseId)) S.evoBaseId = S.arts[0].id;
+    sb.value = S.evoBaseId; sb.onchange = () => { S.evoBaseId = sb.value; renderEvolveTab(); };
+
+    const base = getArt(S.evoBaseId), bIdx = realmIdx(base.realmId);
+    const minNext = Math.min(ART_REALMS.length - 1, bIdx + 1);
+    if (realmIdx(S.evoRealmId) < minNext) S.evoRealmId = ART_REALMS[minNext].id;
+
+    $('evoBasePreview').classList.remove('hidden');
+    $('evoBasePreview').innerHTML = `원류: <strong style="color:var(--gold2);">${esc(base.name)}</strong> [${esc(base.realm)} · ${fmtDate(base.createdDate)}] — ${esc((base.motto || base.origin || '').slice(0, 90))}`;
+
+    $('evoRealmChips').innerHTML = ART_REALMS.map((r, i) => {
+      const ok = bIdx === ART_REALMS.length - 1 ? i === bIdx : i > bIdx;
+      return `<button class="chip ${S.evoRealmId === r.id ? 'active' : ''}" data-erid="${r.id}" ${ok ? '' : 'disabled'} type="button">${esc(r.name)}${bIdx === ART_REALMS.length - 1 && i === bIdx ? ' (극의 심화)' : ''}</button>`;
+    }).join('');
+    $('evoRealmChips').querySelectorAll('[data-erid]').forEach(b => { b.onclick = () => { S.evoRealmId = b.dataset.erid; renderEvolveTab(); }; });
+
+    const es = $('selEvoSect'), pvS = es.value;
+    es.innerHTML = `<option value="__inherit__">원류 문파 계승 (${getSect(base.sectId)?.name || '방외'})</option><option value="">방외 · 무소속</option>` + S.sects.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.faction)})</option>`).join('');
+    es.value = pvS || '__inherit__';
+
+    const ec = $('selEvoCreator'), pvC = ec.value;
+    ec.innerHTML = `<option value="">새 개량 인물 자동 등재</option>` + S.figures.map(f => `<option value="${esc(f.id)}">${esc(f.name)} (${f.birthDate.slice(0, 4)}~${f.alive ? '생존' : f.deathDate.slice(0, 4)})</option>`).join('');
+    if (pvC) ec.value = pvC;
+  }
+
+  /* =========================================================
+   * 11. 상세 집필 & 이중 검토(Double-Audit) 파이프라인
+   * ========================================================= */
+  const renderAuditBox = r => !r ? '' : `
+    <div class="audit-box">
+      <div class="row-between"><strong>이중 검토 감수 리포트 — ${esc(r.verdict || '완료')}</strong><span style="font-size:11px;opacity:.85;">${esc(r.model || '')} · ${esc(r.at || '')}</span></div>
+      ${r.summary ? `<div style="margin-top:4px;color:#e4f7ee;">${esc(r.summary)}</div>` : ''}
+      ${r.fixes?.length ? `<ul>${r.fixes.map(fx => `<li>${esc(fx)}</li>`).join('')}</ul>` : '<div style="margin-top:4px;opacity:.85;">연대기(현임·생몰)·소유권·가상 무공명·경지 기준 모두 이상 없음.</div>'}
+    </div>`;
+
+  async function auditSectDraft(sect, sectFigs) {
+    const tier = getTier(sect.tierId);
+    const prompt = [
+      CHRONO_OWNERSHIP_RULE,
+      `[감수 대상 문파] ${sect.name}(${sect.hanja}) | 위상:${tier.name}(${tier.desc}) | 계파:${sect.faction} | 지역:${sect.region} | 창파:${sect.foundedDate}`,
+      `[본파 실제 등록 무공] ${S.arts.filter(a => a.sectId === sect.id).map(a => a.name).join(', ') || '아직 없음(가상 무공명 절대 금지)'}`,
+      `[타파 등록 무공] ${S.arts.filter(a => a.sectId !== sect.id).map(a => `${a.name}(${getSect(a.sectId)?.name || '방외'})`).join(', ') || '없음'}`,
+      `[초안 JSON]\n${JSON.stringify({ overview: sect.overview, history: sect.history, structure: sect.structure, martialStyle: sect.martialStyle, relations: sect.relations, figures: (sectFigs || []).map(f => ({ id: f.id, name: f.name, title: f.title, realm: f.realm, birthDate: f.birthDate, deathDate: f.deathDate, alive: f.alive, bio: f.bio, martialSkill: f.martialSkill, relations: f.relations, anecdote: f.anecdote })) })}`,
+      `4대 엄격 기준(1. 현세 강호 1000년 기준 생몰·현임 직책 모순 — 사망 고인이 현임이면 절대 교정, 2. 미등록 가상 무공명 제거, 3. 타파 무공 소유권 오기 제거, 4. 문파 위상 대비 과장 교정)으로 감수·교정하고 상세 서술의 깊이를 유지하라.
+JSON 출력: {"verdict":"통과|교정 완료","summary":"총평 1문장","fixes":["교정항목"],"overview":"...","history":"...","structure":"...","martialStyle":"...","relations":"...","figures":[{"id":"...","title":"...","realm":"...","alive":true,"birthDate":"YYYY-MM-DD","deathDate":"","bio":"...","martialSkill":"...","relations":"...","anecdote":"..."}]}`
+    ].join('\n');
+
+    const res = await callGeminiText(prompt, '너는 무협 세계관의 엄격한 2차 감수 사관이다. 특히 강호 1000년 이전에 사망한 고인이 현임 직책으로 잘못 적힌 오류를 철저히 교정하라.');
+    ['overview', 'history', 'structure', 'martialStyle', 'relations'].forEach(k => { if (res[k]) sect[k] = res[k]; });
+    for (const uf of (res.figures || [])) {
+      const f = (sectFigs || []).find(x => x.id === uf.id) || getFig(uf.id);
+      if (!f) continue;
+      ['title', 'realm', 'bio', 'martialSkill', 'relations', 'anecdote'].forEach(k => { if (uf[k]) f[k] = uf[k]; });
+      if (uf.birthDate) f.birthDate = normDate(uf.birthDate, 940);
+      if (typeof uf.alive === 'boolean') f.alive = uf.alive;
+      if (uf.deathDate !== undefined) f.deathDate = f.alive ? '' : normDate(uf.deathDate, 980);
+      sanitizeFigChronology(f, sect.foundedDate);
+    }
+    sect.auditReport = {
+      verdict: res.verdict || (res.fixes?.length ? '교정 완료' : '통과'),
+      summary: res.summary || '4대 정합성 기준 2차 감수를 마쳤습니다.',
+      fixes: Array.isArray(res.fixes) ? res.fixes : [],
+      model: S.textModel, at: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+    };
+  }
+
+  async function auditArtDraft(art, creatorFig, parentArt = null) {
+    const realm = getRealm(art.realmId), sect = getSect(art.sectId);
+    const prompt = [
+      CHRONO_OWNERSHIP_RULE,
+      `[감수 대상 비급] ${art.name}(${art.hanja}) | 경지:${realm.name}(${realm.desc}) | 분류:${art.type} | 창안:${art.createdDate} | 소속:${sect ? sect.name : '방외'}`,
+      `[창시/개량 인물] ${creatorFig ? `${creatorFig.name}(${fmtLife(creatorFig)})` : (art.creatorName || '미상')}`,
+      parentArt ? `[원류 무공] ${parentArt.name}(${parentArt.realm},${parentArt.createdDate})` : '',
+      `[초안 JSON]\n${JSON.stringify({ motto: art.motto, origin: art.origin, principle: art.principle, moves: art.moves, stages: art.stages, weakness: art.weakness })}`,
+      `4대 기준(1. 지정 경지 '${realm.name}' 리얼리즘, 2. 문파·창시자·원류 대비 연대기 정합성, 3. 타파 무공 소유권 침해 및 가상 무공명 제거, 4. 초식·운기·약점의 깊이 있는 완성도)으로 감수·교정하라.
+JSON 출력: {"verdict":"통과|교정 완료","summary":"총평 1문장","fixes":["교정항목"],"motto":"...","origin":"...","principle":"...","moves":[{"name":"...","desc":"..."}],"stages":"...","weakness":"..."}`
+    ].join('\n');
+
+    const res = await callGeminiText(prompt, '너는 무림 비급의 경지 리얼리즘과 연대기·소유권을 검증하는 2차 감수 종사다.');
+    ['motto', 'origin', 'principle', 'stages', 'weakness'].forEach(k => { if (res[k]) art[k] = res[k]; });
+    if (Array.isArray(res.moves) && res.moves.length) art.moves = res.moves;
+    art.auditReport = {
+      verdict: res.verdict || (res.fixes?.length ? '교정 완료' : '통과'),
+      summary: res.summary || '경지·연대기·소유권 2차 감수를 마쳤습니다.',
+      fixes: Array.isArray(res.fixes) ? res.fixes : [],
+      model: S.textModel, at: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+    };
+  }
+
+  async function doCreateSect() {
+    if (!requireApiKey()) return;
+    // 입력창에 남아있는 미추가 텍스트 자동 반영
+    const pendingInp = $('kw-sect')?.querySelector('.kw-inp');
+    if (pendingInp?.value.trim()) { addKeywords('sect', pendingInp.value); pendingInp.value = ''; }
+    if (!S.sectKw.length) { toast('영감 단어를 최소 1개 이상 직접 입력해 주십시오.', 'err'); return; }
+
+    const tier = getTier(S.sectTierId);
+    const note = $('inpSectNote').value.trim();
+    const foundedInp = $('inpSectFounded').value.trim();
+    const defY = Math.max(200, NOW_YEAR - tier.defaultAge);
+    const foundedHint = foundedInp ? normDate(foundedInp, defY) : `${pad(defY, 4)}-04-12`;
+    const estPt = inferCoords(note + ' ' + S.sectKw.join(' '));
+    const near = nearbySects(estPt.x, estPt.y, null, 240);
+
+    const totalSteps = 1 + (S.doubleAudit ? 1 : 0) + (S.autoEmblem ? 1 : 0);
+    let step = 1;
+    showLoading(`${step}/${totalSteps} 단계 · 문파록 상세 집필 중...`, '문파 역사·조직·무풍·인물 연대기를 세밀하게 편찬하고 있습니다.');
+    try {
+      const prompt = [
+        CHRONO_OWNERSHIP_RULE,
+        `[투입 영감 단어] ${S.sectKw.join(', ')}`,
+        `[문파 위상] ${tier.name}(${tier.hanja}) — ${tier.desc}`,
+        `[계파] ${S.sectFaction} | [목표 창파 연월일] ${foundedInp ? foundedHint + ' (필수 준수)' : `약 강호 ${defY}년경 (YYYY-MM-DD)`}`,
+        `[사용자 지침] ${note || '없음'}`,
+        `[인근 세력] ${near.map(n => `${n.name}(${n.region}, 창파 ${n.foundedDate})`).join(', ') || '중원 각지'}`,
+        `[중요] 각 항목을 단편적으로 줄이지 말고 사서(史書)처럼 구체적이고 세세하게 서술하라. 단, 등록되지 않은 가상의 무공명은 절대 지어내지 말고 무학의 이치·검세·운기 특성으로 서술하라.`,
+        `[핵심 인물 연대기 규칙] keyFigures는 정확히 2명 작성하라:
+- 1번 인물: 개파조사(창파 연대에 활동. 창파가 강호 920년 이전이면 반드시 강호 1000년 이전에 사망한 고인이며 alive:false, 직책에 '현임' 절대 금지, '개파조사/초대 문주' 사용)
+- 2번 인물: 현임 핵심 인물(현임 문주/가주/장문인 등. 반드시 강호 1000년 현재 생존 alive:true, deathDate:"", 생년 강호 925~972년 사이로 설정)`,
+        `JSON 출력:
+{
+  "name": "문파명",
+  "hanja": "한자명",
+  "region": "구체적 지명·산세·거점 묘사 (예: 산서성 태행산 절벽 청운곡)",
+  "foundedDate": "YYYY-MM-DD",
+  "motto": "문파 가훈·표어",
+  "overview": "문파 개요·상징·산문 풍경과 강호에서의 평판 (5~6문장 상세)",
+  "history": "창파 연원, 전성기와 위기, 대를 이은 변천사 (6~8문장 상세)",
+  "structure": "문파 내부 조직·당구·장로원·입문 절차·문규와 규율 (4~6문장 상세)",
+  "martialStyle": "무학 기풍, 내공·외공 수련 체계, 실전 전투 양상 (5~6문장 상세, 미등록 가상 무공명 금지)",
+  "relations": "인근 정사 세력·기존 창설 문파와의 구체적 동맹·대립·사건 (4~5문장 상세)",
+  "keyFigures": [
+    {
+      "name": "인물명", "title": "별호 및 직책", "realm": "위상에 부합하는 경지",
+      "birthDate": "YYYY-MM-DD", "deathDate": "YYYY-MM-DD 또는 빈 문자열", "alive": false,
+      "bio": "출신·외모·성품·생애 주요 행적 (5~6문장 상세)",
+      "martialSkill": "무학 성취, 주특기, 실전 전투 방식 (3~4문장, 가상 무공명 금지)",
+      "relations": "동시대 문파·인물과의 구체적 관계 (3~4문장)",
+      "anecdote": "강호에 회자되는 대표 사건 및 일화 (4~5문장 상세)"
+    }
+  ]
+}`
+      ].join('\n');
+
+      const data = await callGeminiText(prompt, '너는 정통 무협 세계관의 수석 사관이다. 문파록과 인물 열전을 생생하고 세밀하게 집필하며 강호 1000년 기준 생몰·현임 연대기를 한 치의 모순도 없이 지켜라.');
+      const pt = inferCoords((data.region || '') + ' ' + note);
+      const foundedDate = foundedInp ? foundedHint : normDate(data.foundedDate, defY);
+
+      const sect = {
+        id: uid('sect'), name: data.name || '무명문', hanja: data.hanja || '',
+        tierId: tier.id, faction: S.sectFaction, region: data.region || '중원',
+        foundedDate, x: pt.x, y: pt.y,
+        motto: data.motto || '', overview: data.overview || '', history: data.history || '',
+        structure: data.structure || '', martialStyle: data.martialStyle || '', relations: data.relations || '',
+        keywords: [...S.sectKw], rev: 1
+      };
+      S.sects.unshift(sect);
+
+      const fY = parseYMD(foundedDate).y;
+      const createdFigs = (Array.isArray(data.keyFigures) ? data.keyFigures.slice(0, 2) : []).map((kf, i) => {
+        const isCurrent = i === 1;
+        const defBY = isCurrent ? Math.max(fY - 5, NOW_YEAR - 46) : Math.max(100, fY - 28);
+        const rawTitle = kf.title || (isCurrent ? '현임 문주' : '개파조사');
+        const alive = isCurrent ? true : (fY >= NOW_YEAR - 65 ? Boolean(kf.alive) : false);
+        const fig = sanitizeFigChronology({
+          id: uid('fig'), sectId: sect.id,
+          name: kf.name || `${sect.name} 고수`,
+          title: (!alive && INCUMBENT_RE.test(rawTitle)) ? rawTitle.replace(INCUMBENT_RE, '선대 문주') : rawTitle,
+          realm: kf.realm || '절정',
+          birthDate: normDate(kf.birthDate, defBY),
+          deathDate: alive ? '' : normDate(kf.deathDate, Math.min(NOW_YEAR - 1, defBY + 68)),
+          alive,
+          bio: kf.bio || '', martialSkill: kf.martialSkill || '', relations: kf.relations || '', anecdote: kf.anecdote || ''
+        }, foundedDate);
+        S.figures.unshift(fig);
+        return fig;
+      });
+
+      if (S.doubleAudit) {
+        step++;
+        showLoading(`${step}/${totalSteps} 단계 · 이중 검토(Double-Audit) AI 감수 중...`, '강호 1000년 생몰·현임 정합성 · 소유권 · 위상 리얼리즘을 재검증합니다.');
+        try { await auditSectDraft(sect, createdFigs); } catch (e) { console.warn('감수 건너뜀:', e); }
+      }
+
+      const nearUser = S.sects.filter(s => s.id !== sect.id && dist2D(sect, s) <= 240).slice(0, 2);
+      if (nearUser.length) {
+        showLoading('인근 기존 문파·동시대 인물 연동 중...', '시간대가 겹치는 주변 문파와 인물만 안전하게 증보합니다.');
+        try { await syncRelatedSectsFor(sect, nearUser); } catch (_) {}
+      }
+
+      if (S.autoEmblem) {
+        step++;
+        showLoading(`${step}/${totalSteps} 단계 · 문파 문양 화첩 제작 중...`, `${S.imgModel} 모델이 [${sect.name}]의 문양을 그리고 있습니다.`);
+        try { await generateSectEmblem(sect, true); } catch (_) { toast('문파 창설은 완료했으나 문양 생성에 실패했습니다. 문파록에서 재시도하세요.', 'err'); }
+      }
+
+      S.sectKw = []; $('inpSectNote').value = ''; $('inpSectFounded').value = '';
+      saveState(); renderAll(); hideLoading();
+      toast(`[${sect.name}] 창파${sect.auditReport ? ' 및 이중 감수' : ''} 완료!`, 'ok');
+      openSectModal(sect.id);
+    } catch (e) { hideLoading(); toast('창파 실패: ' + e.message, 'err'); }
+  }
+
+  async function syncRelatedSectsFor(newSect, targets) {
+    const newF = parseYMD(newSect.foundedDate).num;
+    const eligibleFigs = S.figures.filter(f => targets.some(t => t.id === f.sectId) && figLifeSpan(f).endNum >= newF).slice(0, 4);
+    const prompt = [
+      CHRONO_OWNERSHIP_RULE,
+      `[신규/갱신 문파] ${newSect.name}(${newSect.faction}, ${newSect.region}, 창파 ${newSect.foundedDate}) — ${newSect.overview}`,
+      `[연동 기존 문파]\n${targets.map(s => `- id:${s.id} | ${s.name}(${s.region}, 창파 ${s.foundedDate}) | 기존 관계: ${s.relations}`).join('\n')}`,
+      `[동시대 허용 인물]\n${eligibleFigs.map(f => `- id:${f.id} | ${f.name}(${fmtLife(f)}) | 기존 관계: ${f.relations}`).join('\n') || '없음'}`,
+      `위 문파와 허용 인물의 relations에 '${newSect.name}'와의 구체적 교류·경쟁·사건을 자연스럽게 증보하라. JSON 출력: {"sectUpdates":[{"id":"...","relations":"..."}],"figUpdates":[{"id":"...","relations":"..."}]}`
+    ].join('\n');
+    const res = await callGeminiText(prompt, '너는 강호 연대기를 엄격히 지키는 무림 사관이다.');
+    for (const su of (res.sectUpdates || [])) { const s = getSect(su.id); if (s && su.relations) { s.relations = su.relations; s.rev = (s.rev || 1) + 1; } }
+    for (const fu of (res.figUpdates || [])) { const f = getFig(fu.id); if (f && fu.relations && figLifeSpan(f).endNum >= newF) f.relations = fu.relations; }
+  }
+
+  async function doCreateArt() {
+    if (!requireApiKey()) return;
+    const pendingInp = $('kw-art')?.querySelector('.kw-inp');
+    if (pendingInp?.value.trim()) { addKeywords('art', pendingInp.value); pendingInp.value = ''; }
+    if (!S.artKw.length) { toast('영감 단어를 최소 1개 이상 직접 입력해 주십시오.', 'err'); return; }
+
+    const realm = getRealm(S.artRealmId), sect = getSect($('selArtSect').value), creator = getFig($('selArtCreator').value);
+    const artType = $('selArtType').value, note = $('inpArtNote').value.trim(), dateInp = $('inpArtDate').value.trim();
+
+    let minY = sect ? parseYMD(sect.foundedDate).y : 700, maxY = NOW_YEAR;
+    if (creator) { const sp = figLifeSpan(creator); minY = Math.max(minY, sp.activeStartY); maxY = sp.endY; }
+    const defY = Math.min(maxY, Math.max(minY, Math.round((minY + maxY) / 2)));
+    const createdDate = dateInp ? normDate(dateInp, defY) : `${pad(defY, 4)}-06-18`;
+
+    showLoading('무공 비급 상세 창안 중...', `[${realm.name}] 경지의 운기 원리 · 초식 · 구결 · 약점을 세밀하게 집필하고 있습니다.`);
+    try {
+      const prompt = [
+        CHRONO_OWNERSHIP_RULE,
+        `[투입 영감 단어] ${S.artKw.join(', ')}`,
+        `[지정 경지] ${realm.name}(${realm.hanja}) — ${realm.desc}`,
+        `[무공 분류] ${artType} | [귀속 문파] ${sect ? `${sect.name}(${sect.faction}, 창파 ${sect.foundedDate}, 기풍:${sect.martialStyle})` : '방외 무소속'}`,
+        `[창시자] ${creator ? `${creator.name}(${fmtLife(creator)})` : '새 창시자 인물을 연대기에 맞춰 함께 상세 설정'}`,
+        `[창안 연월일] ${createdDate} (문파 창파 및 창시자 활동기와 완벽히 일치할 것)`,
+        `[사용자 지침] ${note || '없음'}`,
+        `비급의 모든 항목을 무협 소설 본편에 바로 쓸 수 있을 만큼 세세하고 풍부하게 작성하라. moves는 5~7초로 각 초식마다 자세·발경·궤적·변화를 2~3문장으로 상세 묘사하라.
+JSON 출력:
+{
+  "name": "무공명", "hanja": "한자명", "type": "검법/도법/내공심법 등", "createdDate": "YYYY-MM-DD",
+  "motto": "비급 구결 (4구절 이상의 운문/한시풍 구결)",
+  "origin": "창안 동기·역사적 배경·무학 철학 (5~7문장 상세)",
+  "principle": "단전 운기법, 경맥 운행, 보법·발경·호흡의 핵심 원리 (4~6문장 상세)",
+  "moves": [{ "name": "제1초 초식명(한자)", "desc": "초식의 동작, 내공 운용, 위력과 변화 묘사 (2~3문장 상세)" }],
+  "stages": "입문 · 소성 · 대성 · 원융(극의) 단계별 위력과 경지 변화 (상세)",
+  "weakness": "수련 시 주화입마 위험, 실전 운용상 제약·단점 및 파훼법 (3~4문장 상세)",
+  "creator": { "name": "창시자명", "title": "별호·직책(사망자면 현임 금지)", "birthDate": "YYYY-MM-DD", "deathDate": "YYYY-MM-DD 또는 빈 문자열", "alive": false, "bio": "상세 생애(4~5문장)", "martialSkill": "무학 특성(2~3문장)", "anecdote": "창안 일화(3~4문장)" }
+}`
+      ].join('\n');
+
+      const data = await callGeminiText(prompt, '너는 정통 무협 비급을 저술하는 일대 종사다. 경지에 걸맞은 치밀한 무학 이론과 생생한 초식을 집필하라.');
+      const finalDate = dateInp ? createdDate : normDate(data.createdDate, defY);
+      let creatorName = creator ? creator.name : (data.creator?.name || '무명고수');
+      let creatorId = creator ? creator.id : null, creatorFigObj = creator || null;
+
+      if (!creator && data.creator?.name) {
+        const cY = parseYMD(finalDate).y;
+        const bDate = normDate(data.creator.birthDate, Math.max(100, cY - 32));
+        const alive = parseYMD(bDate).y >= NOW_YEAR - 100 ? Boolean(data.creator.alive) : false;
+        const nf = sanitizeFigChronology({
+          id: uid('fig'), sectId: sect ? sect.id : '',
+          name: data.creator.name, title: data.creator.title || '무공 창시자', realm: realm.name,
+          birthDate: bDate, deathDate: alive ? '' : normDate(data.creator.deathDate, Math.min(NOW_YEAR - 1, Math.max(cY + 12, parseYMD(bDate).y + 66))),
+          alive,
+          bio: data.creator.bio || `[${data.name}]을 창안한 고수.`,
+          martialSkill: data.creator.martialSkill || '',
+          relations: sect ? `${sect.name}의 전승을 이음.` : '강호 방외를 유랑함.',
+          anecdote: data.creator.anecdote || `${fmtDate(finalDate)}에 [${data.name}]을 완성하였다.`
+        }, sect?.foundedDate);
+        S.figures.unshift(nf); creatorId = nf.id; creatorFigObj = nf;
+      }
+
+      const art = {
+        id: uid('art'), name: data.name || '무명비급', hanja: data.hanja || '',
+        realmId: realm.id, realm: realm.name, type: data.type || (artType === '자동' ? '무공' : artType),
+        sectId: sect ? sect.id : '', creatorId, creatorName, createdDate: finalDate,
+        motto: data.motto || '', origin: data.origin || '', principle: data.principle || '',
+        moves: Array.isArray(data.moves) ? data.moves : [], stages: data.stages || '', weakness: data.weakness || '',
+        keywords: [...S.artKw], parentArtId: null
+      };
+      S.arts.unshift(art);
+
+      if (S.doubleAudit) {
+        showLoading('2/2 단계 · 비급 이중 검토(Double-Audit) 감수 중...', `[${art.realm}] 경지 리얼리즘 · 연대기 · 소유권을 재검증합니다.`);
+        try { await auditArtDraft(art, creatorFigObj, null); } catch (_) {}
+      }
+
+      S.artKw = []; $('inpArtNote').value = ''; $('inpArtDate').value = '';
+      saveState(); renderAll(); hideLoading();
+      toast(`[${art.name}] (${art.realm}) 비급 창안${art.auditReport ? ' 및 이중 감수' : ''} 완료!`, 'ok');
+      openArtModal(art.id);
+    } catch (e) { hideLoading(); toast('무공 창안 실패: ' + e.message, 'err'); }
+  }
+
+  async function doEvolveArt() {
+    if (!requireApiKey()) return;
+    const pendingInp = $('kw-evolve')?.querySelector('.kw-inp');
+    if (pendingInp?.value.trim()) { addKeywords('evolve', pendingInp.value); pendingInp.value = ''; }
+    const base = getArt(S.evoBaseId); if (!base) { toast('원류 무공을 선택해 주십시오.', 'err'); return; }
+
+    const targetRealm = getRealm(S.evoRealmId);
+    const evoSectVal = $('selEvoSect').value;
+    const sect = evoSectVal === '__inherit__' ? getSect(base.sectId) : getSect(evoSectVal);
+    const creator = getFig($('selEvoCreator').value), note = $('inpEvoNote').value.trim();
+
+    const baseY = parseYMD(base.createdDate).y;
+    let evoY = Math.min(NOW_YEAR, baseY + 18);
+    if (creator) {
+      const sp = figLifeSpan(creator);
+      if (sp.endY < baseY) { toast(`선택한 인물(${creator.name})은 원류 창안(${baseY}년) 이전에 사망했습니다.`, 'err'); return; }
+      evoY = Math.min(sp.endY, Math.max(baseY + 1, sp.activeStartY + 10));
+    }
+    const createdDate = `${pad(evoY, 4)}-08-20`;
+
+    showLoading('무공 발전 · 승화판 상세 집필 중...', `[${base.name}]의 한계를 돌파해 [${targetRealm.name}] 경지로 발전시키고 있습니다.`);
+    try {
+      const prompt = [
+        CHRONO_OWNERSHIP_RULE,
+        `[원류 무공] ${base.name}(${base.hanja}) | 경지:${base.realm} | 창안:${base.createdDate} | 소속:${getSect(base.sectId)?.name || '방외'}`,
+        `[원류 개요·원리] ${base.origin} ${base.principle || ''}`,
+        `[원류 초식] ${(base.moves || []).map(m => m.name).join(', ')}`,
+        `[원류 약점] ${base.weakness}`,
+        `[목표 발전 경지] ${targetRealm.name}(${targetRealm.hanja}) — ${targetRealm.desc}`,
+        `[추가 영감 단어] ${S.evoKw.join(', ') || '원류 자체의 극한 개량'}`,
+        `[개량 귀속 문파] ${sect ? sect.name : '방외'} ${sect && base.sectId && sect.id !== base.sectId ? '(타 문파 원류를 전수·연구해 재창조함을 명시)' : ''}`,
+        `[개량 인물] ${creator ? `${creator.name}(${fmtLife(creator)})` : '새 개량 고수 상세 등재'}`,
+        `[발전 방향 메모] ${note || '원류의 약점을 보완하고 상위 경지로 승화'}`,
+        `[창안일] ${createdDate} (원류 창안일 이후)`,
+        `JSON 출력: {"name":"발전판 무공명","hanja":"한자명","type":"${base.type}","createdDate":"${createdDate}","motto":"구결(4구절 이상)","origin":"원류의 한계 돌파와 승화 과정(5~7문장 상세)","principle":"개량된 운기·발경 원리(4~5문장 상세)","moves":[{"name":"초식명","desc":"발전된 초식 상세 묘사(2~3문장)"}],"stages":"단계별 성취 상세","weakness":"남은 제약과 대가 상세","creator":{"name":"개량자명","title":"별호·직책","birthDate":"YYYY-MM-DD","deathDate":"","alive":true,"bio":"상세 생애","martialSkill":"무학 특성","anecdote":"발전 일화"}}`
+      ].join('\n');
+
+      const data = await callGeminiText(prompt, '너는 기존 무학을 한 차원 위로 승화시키는 무림 대종사다.');
+      const finalDate = parseYMD(data.createdDate).num >= parseYMD(base.createdDate).num ? normDate(data.createdDate, evoY) : createdDate;
+      let creatorName = creator ? creator.name : (data.creator?.name || '무명종사');
+      let creatorId = creator ? creator.id : null, creatorFigObj = creator || null;
+
+      if (!creator && data.creator?.name) {
+        const cY = parseYMD(finalDate).y;
+        const bDate = normDate(data.creator.birthDate, Math.max(100, cY - 30));
+        const alive = parseYMD(bDate).y >= NOW_YEAR - 100 ? Boolean(data.creator.alive) : false;
+        const nf = sanitizeFigChronology({
+          id: uid('fig'), sectId: sect ? sect.id : '',
+          name: data.creator.name, title: data.creator.title || '무학 개량자', realm: targetRealm.name,
+          birthDate: bDate, deathDate: alive ? '' : normDate(data.creator.deathDate, Math.min(NOW_YEAR - 1, cY + 25)), alive,
+          bio: data.creator.bio || `[${base.name}]을 [${data.name}]으로 발전시킨 고수.`,
+          martialSkill: data.creator.martialSkill || '', relations: '',
+          anecdote: data.creator.anecdote || `${fmtDate(finalDate)}에 [${base.name}]의 한계를 돌파해 [${data.name}]을 완성하였다.`
+        }, sect?.foundedDate);
+        S.figures.unshift(nf); creatorId = nf.id; creatorFigObj = nf;
+      }
+
+      const art = {
+        id: uid('art'), name: data.name || base.name + ' 진전', hanja: data.hanja || '',
+        realmId: targetRealm.id, realm: targetRealm.name, type: data.type || base.type,
+        sectId: sect ? sect.id : '', creatorId, creatorName, createdDate: finalDate,
+        motto: data.motto || '', origin: data.origin || '', principle: data.principle || '',
+        moves: Array.isArray(data.moves) ? data.moves : [], stages: data.stages || '', weakness: data.weakness || '',
+        keywords: [...S.evoKw], parentArtId: base.id
+      };
+      S.arts.unshift(art);
+
+      if (S.doubleAudit) {
+        showLoading('2/2 단계 · 발전판 이중 검토(Double-Audit) 감수 중...', `원류 [${base.name}] 대비 승화 논리 · 연대기 · 경지 정합성을 검증합니다.`);
+        try { await auditArtDraft(art, creatorFigObj, base); } catch (_) {}
+      }
+
+      S.evoKw = []; $('inpEvoNote').value = '';
+      saveState(); renderAll(); hideLoading();
+      toast(`[${base.name}] → [${art.name}] (${art.realm}) 발전 완료!`, 'ok');
+      openArtModal(art.id);
+    } catch (e) { hideLoading(); toast('무공 발전 실패: ' + e.message, 'err'); }
+  }
+
+  async function enrichFigureAI(fig) {
+    const issues = detectFigIssues(fig);
+    const prompt = [
+      buildFigContext(fig),
+      `[현재 열전]\n직책:${fig.title}\n경지:${fig.realm}\n소개:${fig.bio}\n무학:${fig.martialSkill || ''}\n관계:${fig.relations}\n일화:${fig.anecdote}`,
+      issues.length ? `[발견된 모순 - 반드시 완전 제거·교정]\n- ${issues.join('\n- ')}` : '',
+      `열전을 한층 더 세세하고 풍부하게 보강·교정하라. 특히 사망 고인에게 '현임' 직책이 붙어 있다면 선대/전임/제N대 직책으로 고쳐라. 동시대 인근 문파·타파 인물과의 구체적 교류·사건을 녹여 넣되 금지 목록은 절대 언급하지 마라.
+JSON 출력: {"title":"교정된 별호·직책","bio":"상세 인물 열전(5~7문장)","martialSkill":"무학 성취 및 전투 스타일(3~4문장)","relations":"인근 문파 및 동시대 인물 관계(4~5문장)","anecdote":"대표 사건 및 일화(4~6문장)"}`
+    ].join('\n');
+    const res = await callGeminiText(prompt, '너는 강호 1000년 연대기와 무공 소유권을 한 치의 오차도 없이 지키는 열전 편찬관이다.');
+    ['title', 'bio', 'martialSkill', 'relations', 'anecdote'].forEach(k => { if (res[k]) fig[k] = res[k]; });
+    sanitizeFigChronology(fig, getSect(fig.sectId)?.foundedDate);
+  }
+
+  async function fixSectOwnershipAI(sect) {
+    const prompt = [
+      CHRONO_OWNERSHIP_RULE,
+      `[대상 문파] ${sect.name}(${sect.faction}, ${sect.region}, 창파 ${sect.foundedDate})`,
+      `[본파 귀속 무공] ${S.arts.filter(a => a.sectId === sect.id).map(a => a.name).join(', ') || '아직 없음'}`,
+      `[타파 귀속 무공] ${S.arts.filter(a => a.sectId && a.sectId !== sect.id).map(a => `${a.name}(${getSect(a.sectId)?.name})`).join(', ') || '없음'}`,
+      `[감지된 오기] ${detectSectIssues(sect).join('; ') || '정합성 및 서술 상세도 전반 보강'}`,
+      `[현재 기록]\n개요:${sect.overview}\n역사:${sect.history}\n조직:${sect.structure || ''}\n무풍:${sect.martialStyle}\n관계:${sect.relations}`,
+      `타파 무공 오기와 가상 무공명을 완전히 정리하고, 각 항목을 더욱 구체적이고 세밀하게 다듬어라. JSON 출력: {"overview":"...","history":"...","structure":"...","martialStyle":"...","relations":"..."}`
+    ].join('\n');
+    const res = await callGeminiText(prompt, '너는 문파 기록의 무공 소유권과 역사적 정합성을 감수하는 사관이다.');
+    ['overview', 'history', 'structure', 'martialStyle', 'relations'].forEach(k => { if (res[k]) sect[k] = res[k]; });
+    sect.rev = (sect.rev || 1) + 1;
+  }
+
+  /* =========================================================
+   * 12. 목록 & 상세 모달 (문파 · 비급 · 인물)
+   * ========================================================= */
+  function renderSectsList() {
+    $('sectsCnt').textContent = S.sects.length;
+    const el = $('sectsList');
+    if (!S.sects.length) { el.innerHTML = `<div class="empty">아직 창설된 문파가 없습니다. [門 창파] 탭에서 첫 문파를 열어 보십시오.</div>`; return; }
+    el.innerHTML = S.sects.map(s => {
+      const img = S.imgCache['sect_' + s.id], issues = detectSectIssues(s);
+      return `
+        <div class="item-card" data-sid="${esc(s.id)}">
+          <div class="thumb-sq">${img ? `<img src="${img}" alt="문양">` : esc(s.name.slice(0, 1))}</div>
+          <div class="item-body">
+            <h4 class="item-title">${esc(s.name)} <span style="font-size:12px;color:var(--muted);font-weight:500;">${esc(s.hanja)}</span></h4>
+            <div class="tags">
+              <span class="tag tag-gold">${esc(getTier(s.tierId).name)}</span>
+              <span class="tag">${esc(s.faction)}</span><span class="tag">${esc(s.region)}</span>
+              <span class="tag">${fmtDate(s.foundedDate)} 창파</span>
+              ${s.auditReport ? `<span class="tag tag-jade">감수 필</span>` : ''}
+              ${s.rev > 1 ? `<span class="tag tag-jade">증보 v${s.rev}</span>` : ''}
+              ${issues.length ? `<span class="tag tag-warn">정합성 점검</span>` : ''}
+            </div>
+            <p class="item-desc">${esc(s.overview)}</p>
+          </div>
+        </div>`;
+    }).join('');
+    el.querySelectorAll('[data-sid]').forEach(c => { c.onclick = () => openSectModal(c.dataset.sid); });
+  }
+
+  function openSectModal(sectId) {
+    const s = getSect(sectId); if (!s) return;
+    const img = S.imgCache['sect_' + s.id], sectArts = S.arts.filter(a => a.sectId === s.id);
+    const sectFigs = S.figures.filter(f => f.sectId === s.id), near = nearbySects(s.x, s.y, s.id, 240);
+    const issues = detectSectIssues(s);
+
+    $('detailTitle').textContent = `${s.name} ${s.hanja ? '(' + s.hanja + ')' : ''}`;
+    $('detailBody').innerHTML = `
+      ${issues.length ? `<div class="issue-banner"><strong>점검 필요:</strong> ${esc(issues.join(' / '))}</div>` : ''}
+      ${renderAuditBox(s.auditReport)}
+      <div class="art-panel">
+        <div id="sectArtFrame" class="art-frame-sq">${img ? `<img src="${img}" alt="문양">` : '문양 화폭<br>미제작'}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;color:var(--gold2);font-size:13px;margin-bottom:4px;">문파 문양 화첩 (紋章)</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">화폭 클릭 시 확대 감상 및 PNG 원본 저장.</div>
+          <div class="row">
+            <button id="btnGenSectImg" class="btn btn-gold btn-xs" type="button">${img ? '문양 AI 재생성' : 'AI 문양 생성'}</button>
+            <button id="btnUpSectImg" class="btn btn-xs" type="button">이미지 불러오기</button>
+            <input id="inpSectImgFile" type="file" accept="image/*" class="hidden">
+          </div>
+        </div>
+      </div>
+
+      <div class="tags" style="margin-bottom:10px;">
+        <span class="tag tag-gold">${esc(getTier(s.tierId).name)}</span><span class="tag">${esc(s.faction)}</span>
+        <span class="tag">${esc(s.region)}</span><span class="tag">${fmtDate(s.foundedDate)} 창파</span>
+        ${(s.keywords || []).map(k => `<span class="tag">#${esc(k)}</span>`).join('')}
+      </div>
+
+      <div class="doc-box">
+        <div class="doc-h">창파 연월일 · 지도 거점</div>
+        <div class="row">
+          <input id="editSectDate" class="inp" style="max-width:165px;padding:6px 9px;" value="${esc(s.foundedDate)}">
+          <button id="btnSaveSectDate" class="btn btn-xs" type="button">창파일 저장</button>
+          <button id="btnSectGoMap" class="btn btn-xs" type="button">여지도 보기</button>
+          <button id="btnSectMoveMap" class="btn btn-xs" type="button">위치 옮기기</button>
+        </div>
+      </div>
+
+      ${s.motto ? `<div class="doc-box"><div class="doc-h">문파 표어</div><p class="doc-p" style="color:var(--gold2);font-weight:700;">"${esc(s.motto)}"</p></div>` : ''}
+      <div class="doc-box"><div class="doc-h">문파 개요 · 산문 풍경</div><p class="doc-p">${esc(s.overview)}</p></div>
+      <div class="doc-box"><div class="doc-h">창파 연원 및 변천사</div><p class="doc-p">${esc(s.history)}</p></div>
+      ${s.structure ? `<div class="doc-box"><div class="doc-h">문파 조직 · 위계 및 문규</div><p class="doc-p">${esc(s.structure)}</p></div>` : ''}
+      <div class="doc-box"><div class="doc-h">무학 기풍 및 수련 체계</div><p class="doc-p">${esc(s.martialStyle)}</p></div>
+      <div class="doc-box"><div class="doc-h">강호 관계</div><p class="doc-p">${esc(s.relations)}</p></div>
+
+      <div class="doc-box"><div class="doc-h">인근 문파 (${near.length})</div><div class="chips">${near.map(n => n.isUser ? `<button class="chip" data-jump-sect="${esc(n.id)}" type="button">${esc(n.name)}</button>` : `<span class="tag">${esc(n.name)} (${esc(n.region)})</span>`).join('') || '<span style="font-size:12px;color:var(--muted);">없음</span>'}</div></div>
+      <div class="doc-box"><div class="doc-h">문파 귀속 무공 (${sectArts.length})</div><div class="chips">${sectArts.map(a => `<button class="chip" data-jump-art="${esc(a.id)}" type="button">[${esc(a.realm)}] ${esc(a.name)}</button>`).join('') || '<span style="font-size:12px;color:var(--muted);">아직 등록된 본파 무공이 없습니다.</span>'}</div></div>
+      <div class="doc-box"><div class="doc-h">소속 인물 (${sectFigs.length})</div><div class="chips">${sectFigs.map(f => `<button class="chip" data-jump-fig="${esc(f.id)}" type="button">${esc(f.name)} (${esc(f.title)} · ${f.alive ? '생존' : '고인'})</button>`).join('') || '<span style="font-size:12px;color:var(--muted);">없음</span>'}</div></div>
+    `;
+    $('detailFoot').innerHTML = `
+      <button id="btnSectDoubleAudit" class="btn btn-gold btn-sm" type="button">AI 이중 검토 재감수</button>
+      <button id="btnSectSyncAI" class="btn btn-sm" type="button">인근 문파·인물 관계 갱신</button>
+      <button id="btnSectFixOwn" class="btn btn-sm" type="button">정합성·상세도 AI 보강</button>
+      <button id="btnSectDelete" class="btn btn-sm btn-danger" type="button">문파 삭제</button>`;
+    $('modalDetail').classList.remove('hidden');
+
+    if (img) $('sectArtFrame').onclick = () => openLightbox(`${s.name} 문양`, img, `${s.name}-emblem.png`);
+    $('btnGenSectImg').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('문파 문양 화첩 제작 중...', `[${s.name}]의 문양을 그리고 있습니다.`);
+      try { await generateSectEmblem(s); renderSectsList(); openSectModal(s.id); toast('문양 화폭을 완성했습니다.', 'ok'); }
+      catch (e) { toast('문양 생성 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+    $('btnUpSectImg').onclick = () => $('inpSectImgFile').click();
+    $('inpSectImgFile').onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader(); r.onload = async () => { await ImgDB.set('sect_' + s.id, r.result); renderSectsList(); openSectModal(s.id); toast('문양을 등록했습니다.', 'ok'); }; r.readAsDataURL(f);
+    };
+    $('btnSaveSectDate').onclick = () => { s.foundedDate = normDate($('editSectDate').value, 900); saveState(); renderAll(); openSectModal(s.id); toast('창파일을 수정했습니다.', 'ok'); };
+    $('btnSectGoMap').onclick = () => { $('modalDetail').classList.add('hidden'); S.mapSelId = 'u_' + s.id; switchTab('map'); };
+    $('btnSectMoveMap').onclick = () => { $('modalDetail').classList.add('hidden'); startRelocateSect(s.id); };
+    $('detailBody').querySelectorAll('[data-jump-sect]').forEach(b => { b.onclick = () => openSectModal(b.dataset.jumpSect); });
+    $('detailBody').querySelectorAll('[data-jump-art]').forEach(b => { b.onclick = () => openArtModal(b.dataset.jumpArt); });
+    $('detailBody').querySelectorAll('[data-jump-fig]').forEach(b => { b.onclick = () => openFigModal(b.dataset.jumpFig); });
+
+    $('btnSectDoubleAudit').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('문파 이중 검토 재감수 중...', '현임·생몰 연대기 · 소유권 · 위상 리얼리즘을 종합 감수합니다.');
+      try { await auditSectDraft(s, sectFigs); saveState(); renderAll(); openSectModal(s.id); toast('이중 검토 감수를 완료했습니다.', 'ok'); }
+      catch (e) { toast('재감수 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+    $('btnSectSyncAI').onclick = async () => {
+      if (!requireApiKey()) return;
+      const targets = S.sects.filter(x => x.id !== s.id && dist2D(s, x) <= 260).slice(0, 3);
+      if (!targets.length) { toast('인근에 연동할 다른 창설 문파가 없습니다.'); return; }
+      showLoading('인근 문파·동시대 인물 연동 중...', '시간대가 겹치는 인물과 문파 관계만 갱신합니다.');
+      try { await syncRelatedSectsFor(s, targets); saveState(); renderAll(); openSectModal(s.id); toast('인근 문파·동시대 인물 관계를 갱신했습니다.', 'ok'); }
+      catch (e) { toast('연동 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+    $('btnSectFixOwn').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('문파록 정합성·상세도 보강 중...', '무공 소유권과 서술 디테일을 다듬고 있습니다.');
+      try { await fixSectOwnershipAI(s); saveState(); renderAll(); openSectModal(s.id); toast('문파록을 보강·교정했습니다.', 'ok'); }
+      catch (e) { toast('보강 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+    $('btnSectDelete').onclick = async () => {
+      if (!(await askConfirm('문파 삭제', `[${s.name}] 문파를 삭제하시겠습니까? 소속 무공과 인물은 방외로 전환됩니다.`))) return;
+      S.sects = S.sects.filter(x => x.id !== s.id);
+      S.arts.forEach(a => { if (a.sectId === s.id) a.sectId = ''; });
+      S.figures.forEach(f => { if (f.sectId === s.id) f.sectId = ''; });
+      await ImgDB.del('sect_' + s.id); $('modalDetail').classList.add('hidden'); saveState(); renderAll(); toast('문파를 삭제했습니다.');
+    };
+  }
+
+  function renderArtsList() {
+    $('artsCnt').textContent = S.arts.length;
+    const fs = $('filterArtSect'), fr = $('filterArtRealm'), pvS = fs.value, pvR = fr.value;
+    fs.innerHTML = `<option value="">전체 문파</option><option value="__none__">방외 무소속</option>` + S.sects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    fr.innerHTML = `<option value="">전체 경지</option>` + ART_REALMS.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+    fs.value = pvS; fr.value = pvR; fs.onchange = fr.onchange = renderArtsList;
+
+    const list = S.arts.filter(a => {
+      if (fs.value === '__none__' && a.sectId) return false;
+      if (fs.value && fs.value !== '__none__' && a.sectId !== fs.value) return false;
+      if (fr.value && a.realmId !== fr.value) return false;
+      return true;
+    });
+    const el = $('artsList');
+    if (!list.length) { el.innerHTML = `<div class="empty">조건에 맞는 비급이 없습니다. [創 창안] 탭에서 새 무공을 창안해 보십시오.</div>`; return; }
+    el.innerHTML = list.map(a => {
+      const parent = a.parentArtId ? getArt(a.parentArtId) : null;
+      return `
+        <div class="item-card" data-aid="${esc(a.id)}">
+          <div class="thumb-sq" style="font-size:13px;">${esc(a.realm)}</div>
+          <div class="item-body">
+            <h4 class="item-title">${esc(a.name)} <span style="font-size:12px;color:var(--muted);font-weight:500;">${esc(a.hanja)}</span></h4>
+            <div class="tags">
+              <span class="tag tag-gold">${esc(a.realm)}</span><span class="tag">${esc(a.type)}</span>
+              <span class="tag">${esc(getSect(a.sectId)?.name || '방외')}</span><span class="tag">${fmtDate(a.createdDate)} 창안</span>
+              ${a.auditReport ? `<span class="tag tag-jade">감수 필</span>` : ''}
+              ${parent ? `<span class="tag tag-jade">${esc(parent.name)} 발전판</span>` : ''}
+            </div>
+            <p class="item-desc">${esc(a.motto || a.origin)}</p>
+          </div>
+        </div>`;
+    }).join('');
+    el.querySelectorAll('[data-aid]').forEach(c => { c.onclick = () => openArtModal(c.dataset.aid); });
+  }
+
+  function openArtModal(artId) {
+    const a = getArt(artId); if (!a) return;
+    const s = getSect(a.sectId), parent = a.parentArtId ? getArt(a.parentArtId) : null;
+    const children = S.arts.filter(x => x.parentArtId === a.id);
+
+    $('detailTitle').textContent = `${a.name} ${a.hanja ? '(' + a.hanja + ')' : ''}`;
+    $('detailBody').innerHTML = `
+      ${renderAuditBox(a.auditReport)}
+      <div class="tags" style="margin-bottom:10px;">
+        <span class="tag tag-gold">${esc(a.realm)}</span><span class="tag">${esc(a.type)}</span>
+        <span class="tag">${s ? esc(s.name) : '방외'}</span><span class="tag">창시자: ${esc(a.creatorName || '미상')}</span>
+        <span class="tag">${fmtDate(a.createdDate)} 창안</span>
+        ${(a.keywords || []).map(k => `<span class="tag">#${esc(k)}</span>`).join('')}
+      </div>
+
+      <div class="doc-box">
+        <div class="doc-h">창안 연월일 수정</div>
+        <div class="row">
+          <input id="editArtDate" class="inp" style="max-width:165px;padding:6px 9px;" value="${esc(a.createdDate)}">
+          <button id="btnSaveArtDate" class="btn btn-xs" type="button">창안일 저장</button>
+          ${s ? `<button id="btnArtGoSect" class="btn btn-xs" type="button">${esc(s.name)} 문파록</button>` : ''}
+        </div>
+      </div>
+
+      ${(parent || children.length) ? `
+        <div class="doc-box"><div class="doc-h">무공 계보 (원류 ↔ 발전판)</div><div class="chips">
+          ${parent ? `<button class="chip" data-jump-art="${esc(parent.id)}" type="button">원류: [${esc(parent.realm)}] ${esc(parent.name)}</button>` : ''}
+          ${children.map(c => `<button class="chip active" data-jump-art="${esc(c.id)}" type="button">발전판: [${esc(c.realm)}] ${esc(c.name)}</button>`).join('')}
+        </div></div>` : ''}
+
+      ${a.motto ? `<div class="doc-box"><div class="doc-h">비급 구결</div><p class="doc-p" style="color:var(--gold2);">${esc(a.motto)}</p></div>` : ''}
+      <div class="doc-box"><div class="doc-h">연원 및 무학 철학</div><p class="doc-p">${esc(a.origin)}</p></div>
+      ${a.principle ? `<div class="doc-box"><div class="doc-h">운기 · 발경 핵심 원리</div><p class="doc-p">${esc(a.principle)}</p></div>` : ''}
+      <div class="doc-box">
+        <div class="doc-h">초식 구성 (${(a.moves || []).length}초)</div>
+        ${(a.moves || []).map(m => `<div class="move-item"><div class="move-nm">${esc(m.name)}</div><div class="move-ds">${esc(m.desc)}</div></div>`).join('') || '<span style="font-size:12px;color:var(--muted);">초식 기록 없음</span>'}
+      </div>
+      ${a.stages ? `<div class="doc-box"><div class="doc-h">성취 단계별 변화</div><p class="doc-p">${esc(a.stages)}</p></div>` : ''}
+      ${a.weakness ? `<div class="doc-box"><div class="doc-h">제약 · 약점 및 파훼법</div><p class="doc-p">${esc(a.weakness)}</p></div>` : ''}
+    `;
+    $('detailFoot').innerHTML = `
+      <button id="btnArtDoubleAudit" class="btn btn-sm" type="button">AI 이중 검토 재감수</button>
+      <button id="btnArtToEvolve" class="btn btn-gold btn-sm" type="button">이 무공 발전시키기</button>
+      <button id="btnArtDelete" class="btn btn-sm btn-danger" type="button">비급 삭제</button>`;
+    $('modalDetail').classList.remove('hidden');
+
+    $('btnArtDoubleAudit').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('비급 이중 검토 재감수 중...', `[${a.realm}] 경지 리얼리즘 · 연대기 · 소유권을 재검증합니다.`);
+      try { await auditArtDraft(a, a.creatorId ? getFig(a.creatorId) : null, parent); saveState(); renderAll(); openArtModal(a.id); toast('이중 검토 감수를 완료했습니다.', 'ok'); }
+      catch (e) { toast('재감수 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+    $('btnSaveArtDate').onclick = () => { a.createdDate = normDate($('editArtDate').value, 950); saveState(); renderAll(); openArtModal(a.id); toast('창안일을 수정했습니다.', 'ok'); };
+    if ($('btnArtGoSect')) $('btnArtGoSect').onclick = () => openSectModal(s.id);
+    $('detailBody').querySelectorAll('[data-jump-art]').forEach(b => { b.onclick = () => openArtModal(b.dataset.jumpArt); });
+    $('btnArtToEvolve').onclick = () => { S.evoBaseId = a.id; $('modalDetail').classList.add('hidden'); switchTab('evolve'); };
+    $('btnArtDelete').onclick = async () => {
+      if (!(await askConfirm('비급 삭제', `[${a.name}] 비급을 영구 삭제하시겠습니까?`))) return;
+      S.arts = S.arts.filter(x => x.id !== a.id); $('modalDetail').classList.add('hidden'); saveState(); renderAll(); toast('비급을 삭제했습니다.');
+    };
+  }
+
+  function renderFigsList() {
+    const el = $('figsList');
+    if (!S.figures.length) { el.innerHTML = `<div class="empty">등록된 강호 인물이 없습니다. 문파 창설이나 무공 창안 시 자동으로 등재됩니다.</div>`; return; }
+    el.innerHTML = S.figures.map(f => {
+      const img = S.imgCache['fig_' + f.id], issues = detectFigIssues(f);
+      return `
+        <div class="item-card" data-fid="${esc(f.id)}">
+          <div class="thumb-pt">${img ? `<img src="${img}" alt="초상화">` : esc(f.name.slice(0, 1))}</div>
+          <div class="item-body">
+            <h4 class="item-title">${esc(f.name)} <span style="font-size:12px;color:var(--muted);font-weight:500;">${esc(f.title)}</span></h4>
+            <div class="tags">
+              <span class="tag tag-gold">${esc(f.realm || '절정')}</span>
+              <span class="tag">${esc(getSect(f.sectId)?.name || '방외')}</span>
+              <span class="tag">${fmtLife(f)}</span>
+              ${issues.length ? `<span class="tag tag-warn">연대기·소유권 점검 (${issues.length})</span>` : ''}
+            </div>
+            <p class="item-desc">${esc(f.bio)}</p>
+          </div>
+        </div>`;
+    }).join('');
+    el.querySelectorAll('[data-fid]').forEach(c => { c.onclick = () => openFigModal(c.dataset.fid); });
+  }
+
+  function openFigModal(figId) {
+    const f = getFig(figId); if (!f) return;
+    const s = getSect(f.sectId), img = S.imgCache['fig_' + f.id], issues = detectFigIssues(f);
+
+    $('detailTitle').textContent = `${f.name} ${f.title ? '— ' + f.title : ''}`;
+    $('detailBody').innerHTML = `
+      ${issues.length ? `<div class="issue-banner"><strong>연대기 · 소유권 점검 감지:</strong><br>• ${issues.map(esc).join('<br>• ')}</div>` : ''}
+      <div class="art-panel">
+        <div id="figArtFrame" class="art-frame-pt">${img ? `<img src="${img}" alt="초상화">` : '초상화<br>미제작'}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;color:var(--gold2);font-size:13px;margin-bottom:4px;">인물 수묵 초상화 (肖像畫)</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">3:4 수묵 채색 초상화 제작 · 클릭 시 확대 및 PNG 저장.</div>
+          <div class="row">
+            <button id="btnGenFigImg" class="btn btn-gold btn-xs" type="button">${img ? '초상화 AI 재생성' : 'AI 초상화 생성'}</button>
+            <button id="btnUpFigImg" class="btn btn-xs" type="button">이미지 불러오기</button>
+            <input id="inpFigImgFile" type="file" accept="image/*" class="hidden">
+          </div>
+        </div>
+      </div>
+
+      <div class="tags" style="margin-bottom:10px;">
+        <span class="tag tag-gold">${esc(f.realm || '절정')}</span>
+        <span class="tag">${s ? esc(s.name) : '방외'}</span>
+        <span class="tag">${fmtLife(f)}</span>
+      </div>
+
+      <div class="doc-box">
+        <div class="doc-h">생몰년월일 · 직책 직접 조정 (현세 강호 1000년 기준)</div>
+        <div class="row" style="margin-bottom:6px;">
+          <input id="editFigTitle" class="inp" style="max-width:210px;padding:6px 8px;" value="${esc(f.title || '')}" placeholder="직책·별호">
+          <input id="editFigBirth" class="inp" style="max-width:130px;padding:6px 8px;" value="${esc(f.birthDate)}" placeholder="생년월일">
+          <input id="editFigDeath" class="inp" style="max-width:130px;padding:6px 8px;" value="${esc(f.deathDate || '')}" placeholder="몰년월일" ${f.alive ? 'disabled' : ''}>
+          <label class="row" style="font-size:12px;"><input id="editFigAlive" type="checkbox" ${f.alive ? 'checked' : ''}> 생존</label>
+          <button id="btnSaveFigLife" class="btn btn-xs" type="button">저장</button>
+        </div>
+      </div>
+
+      <div class="doc-box"><div class="doc-h">인물 열전 · 성품 및 행적</div><p class="doc-p">${esc(f.bio)}</p></div>
+      ${f.martialSkill ? `<div class="doc-box"><div class="doc-h">무학 성취 및 전투 스타일</div><p class="doc-p">${esc(f.martialSkill)}</p></div>` : ''}
+      <div class="doc-box"><div class="doc-h">인간관계 · 문파 교류</div><p class="doc-p">${esc(f.relations || '기록된 교류가 없습니다.')}</p></div>
+      <div class="doc-box"><div class="doc-h">대표 일화 · 사건</div><p class="doc-p">${esc(f.anecdote || '기록된 일화가 없습니다.')}</p></div>
+    `;
+    $('detailFoot').innerHTML = `
+      ${s ? `<button id="btnFigGoSect" class="btn btn-sm" type="button">${esc(s.name)} 문파록</button>` : ''}
+      <button id="btnFigEnrich" class="btn btn-gold btn-sm" type="button">AI 열전 상세 보강 · 연대기 교정</button>
+      <button id="btnFigDelete" class="btn btn-sm btn-danger" type="button">인물 삭제</button>`;
+    $('modalDetail').classList.remove('hidden');
+
+    if (img) $('figArtFrame').onclick = () => openLightbox(`${f.name} 초상화`, img, `${f.name}-portrait.png`);
+    $('btnGenFigImg').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('인물 초상화 제작 중...', `${S.imgModel} 모델이 [${f.name}]의 초상화를 그리고 있습니다.`);
+      try { await generateFigPortrait(f); renderFigsList(); openFigModal(f.id); toast('초상화를 완성했습니다.', 'ok'); }
+      catch (e) { toast('초상화 생성 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+    $('btnUpFigImg').onclick = () => $('inpFigImgFile').click();
+    $('inpFigImgFile').onchange = e => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const r = new FileReader(); r.onload = async () => { await ImgDB.set('fig_' + f.id, r.result); renderFigsList(); openFigModal(f.id); toast('초상화를 등록했습니다.', 'ok'); }; r.readAsDataURL(file);
+    };
+    $('editFigAlive').onchange = e => { $('editFigDeath').disabled = e.target.checked; };
+    $('btnSaveFigLife').onclick = () => {
+      f.title = $('editFigTitle').value.trim() || f.title;
+      f.birthDate = normDate($('editFigBirth').value, 930);
+      f.alive = $('editFigAlive').checked;
+      f.deathDate = f.alive ? '' : normDate($('editFigDeath').value, Math.min(NOW_YEAR - 1, parseYMD(f.birthDate).y + 65));
+      sanitizeFigChronology(f, s?.foundedDate);
+      saveState(); renderAll(); openFigModal(f.id); toast('연대·직책을 저장했습니다.', 'ok');
+    };
+    if ($('btnFigGoSect')) $('btnFigGoSect').onclick = () => openSectModal(s.id);
+    $('btnFigEnrich').onclick = async () => {
+      if (!requireApiKey()) return;
+      showLoading('인물 열전 상세 보강 · 연대기 교정 중...', `[${f.name}]의 현임·생몰 정합성과 동시대 교류를 보강합니다.`);
+      try { await enrichFigureAI(f); saveState(); renderAll(); openFigModal(f.id); toast('열전 보강·교정을 완료했습니다.', 'ok'); }
+      catch (e) { toast('보강 실패: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+    $('btnFigDelete').onclick = async () => {
+      if (!(await askConfirm('인물 삭제', `[${f.name}] 열전을 삭제하시겠습니까?`))) return;
+      S.figures = S.figures.filter(x => x.id !== f.id); await ImgDB.del('fig_' + f.id);
+      $('modalDetail').classList.add('hidden'); saveState(); renderAll(); toast('인물을 삭제했습니다.');
+    };
+  }
+
+  /* =========================================================
+   * 13. 설정 · 백업 · 부팅
+   * ========================================================= */
+  function updateHeader() {
+    $('hdrSects').textContent = S.sects.length;
+    $('hdrArts').textContent = S.arts.length;
+    $('hdrFigs').textContent = S.figures.length;
+    $('hdrCost').textContent = '₩' + S.costKrw.toFixed(1);
+    $('apiDot').classList.toggle('on', Boolean(S.apiKey));
+    const st = $('hdrAuditState');
+    if (st) { st.textContent = S.doubleAudit ? 'ON' : 'OFF'; st.style.color = S.doubleAudit ? 'var(--jade)' : 'var(--muted)'; }
+  }
+
+  function switchTab(tab) {
+    S.tab = tab;
+    document.querySelectorAll('.tab-sec').forEach(el => el.classList.add('hidden'));
+    $('tab-' + tab)?.classList.remove('hidden');
+    document.querySelectorAll('.bnav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    if (tab === 'map') renderMap();
+    if (tab === 'evolve') renderEvolveTab();
+    if (tab === 'art') renderArtTab();
+  }
+
+  function openSettingsModal() {
+    $('inpApiKey').value = S.apiKey;
+    const bindSel = (selId, inpId, val) => {
+      const sel = $(selId), has = [...sel.options].some(o => o.value === val);
+      sel.value = has ? val : 'custom';
+      $(inpId).classList.toggle('hidden', has); $(inpId).value = has ? '' : val;
+    };
+    bindSel('selTextModel', 'inpCustomTextModel', S.textModel);
+    bindSel('selImgModel', 'inpCustomImgModel', S.imgModel);
+    $('chkAutoEmblem').checked = S.autoEmblem;
+    $('chkDoubleAudit').checked = S.doubleAudit;
+    $('modalSettings').classList.remove('hidden');
+  }
+
+  function renderAll() {
+    updateHeader(); renderMap(); renderSectTab(); renderArtTab(); renderEvolveTab();
+    renderAllKwInputs(); renderSectsList(); renderArtsList(); renderFigsList();
+  }
+
+  function bindGlobalEvents() {
+    document.querySelectorAll('.bnav-btn').forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
+    $('btnOpenSettings').onclick = openSettingsModal;
+    $('btnHdrAudit').onclick = () => { S.doubleAudit = !S.doubleAudit; saveState(); updateHeader(); toast(`이중 검토 AI 감수를 ${S.doubleAudit ? '켰습니다' : '껐습니다'}.`, S.doubleAudit ? 'ok' : ''); };
+    $('btnCloseSettings').onclick = () => $('modalSettings').classList.add('hidden');
+    $('selTextModel').onchange = e => $('inpCustomTextModel').classList.toggle('hidden', e.target.value !== 'custom');
+    $('selImgModel').onchange = e => $('inpCustomImgModel').classList.toggle('hidden', e.target.value !== 'custom');
+    $('btnSaveSettings').onclick = () => {
+      S.apiKey = $('inpApiKey').value.trim();
+      S.textModel = $('selTextModel').value === 'custom' ? ($('inpCustomTextModel').value.trim() || 'gemini-3.5-flash-lite') : $('selTextModel').value;
+      S.imgModel = $('selImgModel').value === 'custom' ? ($('inpCustomImgModel').value.trim() || 'gemini-3.1-flash-image') : $('selImgModel').value;
+      S.autoEmblem = $('chkAutoEmblem').checked; S.doubleAudit = $('chkDoubleAudit').checked;
+      saveState(); updateHeader(); $('modalSettings').classList.add('hidden'); toast('설정을 저장했습니다.', 'ok');
+    };
+
+    $('btnExportJson').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ sects: S.sects, arts: S.arts, figures: S.figures, myKeywords: S.myKeywords, costKrw: S.costKrw }, null, 2)], { type: 'application/json' }));
+      a.download = `murim-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      toast('백업 JSON을 내보냈습니다.', 'ok');
+    };
+    $('btnImportJson').onclick = () => $('inpImportFile').click();
+    $('inpImportFile').onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (Array.isArray(d.sects)) S.sects = d.sects;
+          if (Array.isArray(d.arts)) S.arts = d.arts;
+          if (Array.isArray(d.figures)) S.figures = d.figures;
+          if (Array.isArray(d.myKeywords)) S.myKeywords = d.myKeywords;
+          saveState(); loadState(); renderAll(); toast('백업 데이터를 복원했습니다.', 'ok');
+        } catch (_) { toast('올바른 JSON 파일이 아닙니다.', 'err'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    };
+    $('btnResetAll').onclick = async () => {
+      if (!(await askConfirm('전체 초기화', '저장된 모든 문파·비급·인물·화폭·단어 서랍을 삭제하시겠습니까? (API 키 유지)'))) return;
+      S.sects = []; S.arts = []; S.figures = []; S.myKeywords = []; S.mapBgUrl = ''; S.costKrw = 0;
+      await ImgDB.clear(); saveState(); renderAll(); $('modalSettings').classList.add('hidden'); toast('모든 기록을 초기화했습니다.');
+    };
+
+    $('btnCreateSect').onclick = doCreateSect;
+    $('btnCreateArt').onclick = doCreateArt;
+    $('btnRunEvolve').onclick = doEvolveArt;
+
+    $('btnBatchAuditFigs').onclick = async () => {
+      const flagged = S.figures.filter(f => detectFigIssues(f).length > 0);
+      if (!flagged.length) { toast('모든 인물의 연대기(생몰·현임)와 소유권에 이상이 없습니다.', 'ok'); return; }
+      if (!requireApiKey()) return;
+      if (!(await askConfirm('연대기·소유권 일괄 교정', `점검 대상 인물 ${flagged.length}명의 열전을 AI 교정하시겠습니까?`))) return;
+      showLoading('연대기·소유권 일괄 교정 중...', `총 ${flagged.length}명의 기록을 순차 교정합니다.`);
+      try {
+        for (let i = 0; i < flagged.length; i++) { $('loadingSub').textContent = `(${i + 1}/${flagged.length}) ${flagged[i].name} 교정 중...`; await enrichFigureAI(flagged[i]); }
+        saveState(); renderAll(); toast(`${flagged.length}명의 열전 교정을 완료했습니다.`, 'ok');
+      } catch (e) { toast('일괄 교정 중단: ' + e.message, 'err'); } finally { hideLoading(); }
+    };
+
+    $('btnCloseDetail').onclick = () => $('modalDetail').classList.add('hidden');
+    $('btnCloseLb').onclick = () => $('modalLightbox').classList.add('hidden');
+    ['modalDetail', 'modalSettings', 'modalLightbox'].forEach(id => {
+      $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).classList.add('hidden'); });
+    });
+  }
+
+  let booted = false;
+  function boot() {
+    if (booted) return; booted = true;
+    loadState(); bindGlobalEvents(); bindMapInteractions(); renderAll();
+    setTimeout(() => { preloadSavedImages().catch(() => {}); }, 120);
+  }
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot); else boot();
+  window.addEventListener('load', boot);
+})();
+</script>
+</body>
+</html>
